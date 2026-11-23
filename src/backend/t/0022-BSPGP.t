@@ -30,7 +30,7 @@ my $key1 = "$FindBin::Bin/data/0022/public-key.asc";
 my $key1_noarmor = BSPGP::unarmor(slurp($key1));
 is(length($key1_noarmor), 1466, "unarmored key length is correct");
 
-$expected = { 'version' => 4, 'mpis' => [ { 'bits' => 2048 }, { 'bits' => 17 } ], 'keysize' => 2048, 'algo' => 'rsa' };
+$expected = { 'version' => 4, 'mpis' => [ { 'bits' => 2048 }, { 'bits' => 17 } ], 'keysize' => 2048, 'algo' => 'rsa', 'pgpalgo' => 1 };
 $result = BSPGP::pk2keydata($key1_noarmor);
 # delete data part of mpis
 delete $_->{'data'} for @{($result || {})->{'mpis'} || []};

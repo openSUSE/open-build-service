@@ -102,9 +102,10 @@ sub pk2times {
     last if $tag == 6 || $tag == 14;	# stop at next key/subkey
     next if $tag != 2;				# signature
     my ($sver, $stype) = unpack('CC', substr($pack, 0, 2));
-    next unless $sver == 4 && $stype == 19;	# positive certification of userid and pubkey
-    my $plen = unpack('n', substr($pack, 4, 2));
-    $pack = substr($pack, 6, $plen);
+    next unless $sver == 4 || $sver == 5 || $sver == 6;
+    next unless $stype == 19;	# positive certification of userid and pubkey
+    my $plen = $sver == 6 ? unpack('N', substr($pack, 4, 4)) : unpack('n', substr($pack, 4, 2));
+    $pack = substr($pack, $sver == 6 ? 8 : 6, $plen);
     my ($ct, $ex, $stag, $spack);
     while ($pack ne '') {
       ($stag, $spack, $pack) = pkdecodesubpacket($pack);
@@ -151,29 +152,40 @@ sub pk2keydata {
     $pack = substr($pack, 7);
   } elsif ($ver == 4) {
     $pack = substr($pack, 5);
+  } elsif ($ver == 5 || $ver == 6) {
+    $pack = substr($pack, 5, 1).substr($pack, 10);
   } else {
     die("unsupported pubkey version $ver\n");
   }
-  my $algo = unpack('C', $pack);
+  my $pgpalgo = unpack('C', $pack);
+  $pack = substr($pack, 1);
+  my $algo;
   my $nmpi;
-  if ($algo == 1) {
+  my $curve;
+  if ($pgpalgo == 1) {
     $algo = 'rsa';
     $nmpi = 2;
-  } elsif ($algo == 17) {
+  } elsif ($pgpalgo == 17) {
     $algo = 'dsa';
     $nmpi = 4;
-  } elsif ($algo == 19) {
+  } elsif ($pgpalgo == 19) {
     $algo = 'ecdsa';
     $nmpi = 1;
-  } elsif ($algo == 22) {
+  } elsif ($pgpalgo == 22) {
     $algo = 'eddsa';
     $nmpi = 1;
+  } elsif ($pgpalgo == 27 || $pgpalgo == 28) {
+    $algo = 'eddsa';
+    $curve = $pgpalgo == 27 ? 'ed25519' : 'ed448';
+    $nmpi = -1;
+  } elsif ($pgpalgo == 30 || $pgpalgo == 31) {
+    $algo = 'mldsa+eddsa';
+    $curve = $pgpalgo == 30 ? 'mldsa65+ed25519' : 'mldsa87+ed448';
+    $nmpi = -1;
   } else {
-    die("unsupported pubkey algorithm $algo\n");
+    die("unsupported pubkey algorithm $pgpalgo\n");
   }
-  $pack = substr($pack, 1);
-  my $curve;
-  if ($algo eq 'ecdsa' || $algo eq 'eddsa') {
+  if (($algo eq 'ecdsa' || $algo eq 'eddsa') && !$curve) {
     my $clen = unpack('C', $pack);
     die("bad curve len\n") if $clen == 0 || $clen == 255;
     $curve = unpack('H*', substr($pack, 1, $clen));
@@ -184,6 +196,7 @@ sub pk2keydata {
     $pack = substr($pack, 1 + $clen);
   }
   my @mpis;
+  push @mpis, { 'bits' => length($pack) * 8, 'data' => $pack } if $nmpi == -1;
   while ($nmpi-- > 0) {
     my $bits = unpack('n', $pack);
     my $bytes = ($bits + 7) >> 3;
@@ -191,9 +204,9 @@ sub pk2keydata {
     $pack = substr($pack, $bytes + 2);
   }
   my $keysize = ($mpis[0]->{'bits'} + 31) & ~31;
-  $keysize = $mpis[0]->{'bits'} - 7 if $algo eq 'eddsa';
+  $keysize = $mpis[0]->{'bits'} & ~7 if $algo eq 'eddsa' || $algo eq 'mldsa+eddsa';
   $keysize = ($mpis[0]->{'bits'} - 3) / 2 if $algo eq 'ecdsa';
-  my $data = { 'algo' => $algo, 'mpis' => \@mpis, 'keysize' => $keysize, 'version' => $ver };
+  my $data = { 'algo' => $algo, 'mpis' => \@mpis, 'keysize' => $keysize, 'version' => $ver, 'pgpalgo' => $pgpalgo };
   $data->{'curve'} = $curve if $curve;
   return $data;
 }
@@ -218,8 +231,15 @@ sub pk2fingerprint_keyid {
   die("not a public key\n") unless $tag == 6;
   my $ver = unpack('C', substr($pack, 0, 1));
   die("fingerprint calculation needs at least V4 keys\n") if $ver < 4;
-  my $fp = Digest::SHA::sha1_hex(pack('Cn', 0x99, length($pack)).$pack);
-  return $fp, substr($fp, -16, 16), $ver;
+  my $fp;
+  if ($ver == 4) {
+    $fp = Digest::SHA::sha1_hex(pack('Cn', 0x99, length($pack)).$pack);
+  } elsif ($ver == 5 || $ver == 6) {
+    $fp = Digest::SHA::sha256_hex(pack('CN', $ver == 5 ? 0x9a : 0x9b, length($pack)).$pack);
+  } else {
+    die("unsupported pubkey version $ver\n");
+  }
+  return $fp, substr($fp, $ver >= 5 ? 0 : -16, 16), $ver;
 }
 
 sub pk2fingerprint {
@@ -240,11 +260,21 @@ sub pk2sigdata {
     $d->{'issuer'} = unpack('H*', substr($pack, 7, 8));
     $algo = unpack('C', substr($pack, 15, 1));
     $hash = unpack('C', substr($pack, 16, 1));
-  } elsif ($ver == 4) {
+  } elsif ($ver == 4 || $ver == 5 || $ver == 6) {
     ($type, $algo, $hash) = unpack('CCC', substr($pack, 1, 3));
-    my $plen = unpack('n', substr($pack, 4, 2));
-    my $pack2 = substr($pack, 6 + $plen + 2, unpack('n', substr($pack, 6 + $plen, 2)));
-    $pack = substr($pack, 6, $plen);
+    $pack = substr($pack, 4);
+    my $pack2;
+    if ($ver == 6) {
+      my $plen = unpack('N', substr($pack, 0, 4));
+      my $plen2 = unpack('N', substr($pack, 4 + $plen, 4));
+      $pack2 = substr($pack, 4 + $plen + 4, $plen2);
+      $pack = substr($pack, 4, $plen);
+    } else {
+      my $plen = unpack('n', substr($pack, 0, 2));
+      my $plen2 = unpack('n', substr($pack, 2 + $plen, 2));
+      $pack2 = substr($pack, 2 + $plen + 2, $plen2);
+      $pack = substr($pack, 2, $plen);
+    }
     for my $hashed (1, 0) {
       while ($pack ne '') {
         my ($stag, $spack);
