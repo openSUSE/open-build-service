@@ -1,0 +1,12 @@
+.dropdown#request-decision-dropdown{ class: css_class }
+  %button.btn.btn-success.dropdown-toggle{ type: 'button', data: { 'bs-toggle': 'dropdown', 'bs-auto-close': 'outside' },
+                                           aria: { expanded: 'false' } }
+    Review
+  .dropdown-menu.dropdown-menu-end.p-3.shadow-lg.request-decision-dropdown-menu
+    .d-flex.justify-content-end.mb-2
+      %button.btn-close.request-decision-dropdown-close{ type: 'button', data: { 'bs-dismiss': 'dropdown' }, aria: { label: 'Close' } }
+    = render RequestDecisionComponent.new(bs_request: bs_request,
+                                          package_maintainers: package_maintainers,
+                                          show_project_maintainer_hint: show_project_maintainer_hint,
+                                          show_add_comment: false,
+                                          show_cancel: true)
