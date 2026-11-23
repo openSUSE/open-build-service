@@ -16,9 +16,10 @@
                                             canned_response_object: @bs_request)
       .mt-2#decision-buttons-row
         %div
-          - if policy(Comment.new(commentable:@bs_request)).create?
+          - if show_add_comment?
             = submit_tag 'Add comment', class: 'btn btn-outline-primary me-2', data: { disable_with: 'Creating comment...' }, name: 'commented'
         %div
+          = button_tag('Cancel', type: 'button', class: 'btn btn-outline-secondary me-2', data: { 'bs-dismiss': 'dropdown' }) if show_cancel?
           - if policy(@bs_request).revoke_request?
             = submit_tag('Revoke request', name: 'revoked', class: 'btn btn-danger ms-2',
                           title: 'Cancel the request', data: { confirm: "Revoke this request?" })
