@@ -565,7 +565,7 @@ GEM
       unicode-display_width (>= 1.1.1, < 4)
     terser (1.2.8)
       execjs (>= 0.3.0, < 3)
-    test-unit (3.7.8)
+    test-unit (3.7.9)
       power_assert
     thinking-sphinx (6.0.0)
       activerecord (>= 6.1.0)
