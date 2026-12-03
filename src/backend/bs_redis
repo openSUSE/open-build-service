@@ -140,6 +140,12 @@ my $lua_updatejobstatus_del = q{
   return 'OK'
 };
 
+# update the _schedulerstate pseudo field of the result hash
+my $lua_updaterepostate = q{
+  redis.call('HSET', KEYS[1], '_schedulerstate', ARGV[1])
+  return 'OK'
+};
+
 my $lua_updatescmsync = q{
   local oldrepo = redis.call('HGET', KEYS[1], 'repo')
   if oldrepo then redis.call('SREM', KEYS[2] .. oldrepo, KEYS[1]) end
@@ -173,7 +179,7 @@ sub forwarddata {
     my $prpa = shift @line;
     die unless $prpa;
     if ($cmd eq 'deleteresult') {
-      unshift @line, 'EVAL', $lua_deleteresult, 3, "result.$prpa", "jobs.$prpa", "oldresult.$prpa";
+      unshift @line, 'EVAL', $lua_deleteresult, 4, "result.$prpa", "jobs.$prpa", "oldresult.$prpa", "state.$prpa";
     } elsif ($cmd eq 'updateresult') {
       die("odd number of arguments in $cmd\n") if scalar(@line) % 2;
       if (@line) {
@@ -181,6 +187,9 @@ sub forwarddata {
       } else {
         unshift @line, 'EVAL', $lua_deleteresult, 3, "result.$prpa", "jobs.$prpa", "oldresult.$prpa";
       }
+    } elsif ($cmd eq 'updaterepostate') {
+      die("bad arguments in $cmd\n") if @line != 1;
+      unshift @line, 'EVAL', $lua_updaterepostate, 1, "result.$prpa";
     } elsif ($cmd eq 'updateoneresult') {
       unshift @line, 'EVAL', $lua_updateoneresult, 3, "result.$prpa", "jobs.$prpa", "oldresult.$prpa";
     } elsif ($cmd eq 'updatejobstatus') {
