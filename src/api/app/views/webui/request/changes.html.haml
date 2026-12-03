@@ -24,9 +24,6 @@
       .tab-content.sourcediff{ data: { url: request_action_changes_path(@bs_request.number, @action.id, tarlimit: @tarlimit),
                                        diff_to_superseded_id: @diff_to_superseded_id },
                                id: 'sourcediff-container' }
-        - if @action.target_releaseproject
-          %p.fst-italic Release in #{project_or_package_link(project: @action.target_releaseproject)}
-
         .result
           = render partial: "webui/request/changes_#{@action.type}",
                    locals: { bs_request: @bs_request, action: @action,

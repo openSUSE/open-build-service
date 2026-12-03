@@ -21,6 +21,8 @@ module Webui::RequestHelper
 
   AVAILABLE_TYPES = %w[all submit delete add_role change_devel maintenance_incident maintenance_release release].freeze
   AVAILABLE_STATES = ['new or review', 'new', 'review', 'accepted', 'declined', 'revoked', 'superseded'].freeze
+  # Longer lists of request actions in popovers are cut, the request page lists all of them
+  REQUEST_ACTIONS_POPOVER_LIMIT = 25
 
   def request_state_color(state)
     STATE_COLORS[state.to_s] || ''
@@ -216,7 +218,37 @@ module Webui::RequestHelper
     "(#{package.latest_local_version.version})"
   end
 
-  private
+  # Data attributes of a popover listing request actions one per line. It stays open while hovered (see webui/popover.js),
+  # so long lists can be scrolled.
+  def request_actions_popover_data(items)
+    lines = items.first(REQUEST_ACTIONS_POPOVER_LIMIT)
+    if items.size > REQUEST_ACTIONS_POPOVER_LIMIT
+      lines += [tag.span("and #{items.size - REQUEST_ACTIONS_POPOVER_LIMIT} more, see the request", class: 'text-secondary')]
+    end
+    content = tag.ul(safe_join(lines.map { |line| tag.li(line) }), class: 'list-unstyled mb-0')
+    { request_actions_popover: true, bs_html: 'true', bs_custom_class: 'request-actions-popover', bs_content: content }
+  end
+
+  def history_element_user_action(element)
+    case element
+    when HistoryElement::ReviewAccepted
+      element.staged_review? ? 'staged request' : 'accepted review'
+    when HistoryElement::ReviewDeclined            then 'declined review'
+    when HistoryElement::ReviewAssigned            then 'assigned review'
+    when HistoryElement::ReviewObsoleted           then 'obsoleted review'
+    when HistoryElement::ReviewReopened            then 'reopened review'
+    when HistoryElement::RequestAccepted           then 'accepted request'
+    when HistoryElement::RequestDeclined           then 'declined request'
+    when HistoryElement::RequestRevoked            then 'revoked request'
+    when HistoryElement::RequestReopened           then 'reopened request'
+    when HistoryElement::RequestDeleted            then 'deleted request'
+    when HistoryElement::RequestSuperseded         then 'superseded request'
+    when HistoryElement::RequestAllReviewsApproved then 'accepted last open review'
+    when HistoryElement::RequestPriorityChange     then "changed priority to #{element.description_extension}"
+    when HistoryElement::RequestSetIncident        then "moved maintenance target to #{element.description_extension}"
+    when HistoryElement::RequestReviewAdded        then review_added_user_action(element)
+    end
+  end
 
   def action_type_icon(type)
     case type
@@ -237,7 +269,16 @@ module Webui::RequestHelper
     end
   end
 
+  private
+
   # Note: We don't allow labeling requests with more than 1 target project
+  def review_added_user_action(element)
+    return 'added a reviewer' unless element.review
+    return "set #{element.action_target} as a staging project" if element.review_by_staging_project?
+
+    "added #{element.action_target} as a reviewer"
+  end
+
   def project_for_labels(bs_request)
     target_project_ids = bs_request.bs_request_actions.pluck(:target_project_id).uniq
     return if target_project_ids.many?
