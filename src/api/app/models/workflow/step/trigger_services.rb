@@ -2,7 +2,9 @@ class Workflow::Step::TriggerServices < Workflow::Step
   include Triggerable
   include Workflow::Step::Errors
 
-  REQUIRED_KEYS = %i[project package].freeze
+  REQUIRED_KEYS = [:project].freeze
+
+  validate :validate_package_or_scmsync_project
 
   def call
     return if workflow_run.closed_merged_pull_request? || workflow_run.reopened_pull_request? || workflow_run.unlabeled_pull_request?
@@ -11,6 +13,8 @@ class Workflow::Step::TriggerServices < Workflow::Step
     @package_name = step_instructions[:package]
 
     set_project
+    return trigger_project_scmsync if @package_name.blank?
+
     set_package(package_find_options: package_find_options)
     set_object_to_authorize
     set_multibuild_flavor
@@ -27,6 +31,21 @@ class Workflow::Step::TriggerServices < Workflow::Step
   end
 
   private
+
+  # Projects with a project-level scmsync are synced as a whole through their _project
+  def trigger_project_scmsync
+    Pundit.authorize(@token.executor, @project, :update?)
+
+    Backend::Api::Sources::Package.trigger_services(@project.name, '_project', @token.executor&.login, trigger_service_comment)
+  end
+
+  def validate_package_or_scmsync_project
+    return if step_instructions[:package].present?
+    return if step_instructions[:project].blank?
+    return if Project.find_by(name: step_instructions[:project])&.scmsync.present?
+
+    errors.add(:base, "The 'package' key is missing. It can only be omitted for projects with a project-level scmsync")
+  end
 
   def package_find_options
     { follow_project_links: false }
