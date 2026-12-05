@@ -425,4 +425,34 @@ RSpec.describe BsRequestAction do
       it { expect(bs_request_action.seen_by_users).not_to include(user) }
     end
   end
+
+  describe 'BsRequestActionSubmit#execute_accept' do
+    let(:user) { create(:confirmed_user) }
+    let(:source_project) { create(:project, name: 'home:user:source') }
+    let(:target_project) { create(:project, name: 'target') }
+    let(:target_package) { create(:package, project: target_project, name: 'pkg') }
+    let(:bs_request) do
+      create(:bs_request_with_submit_action,
+             creator: user,
+             source_project: source_project.name,
+             source_package: 'pkg',
+             target_project: target_project.name,
+             target_package: target_package.name)
+    end
+    let(:action) { bs_request.bs_request_actions.first }
+
+    before do
+      User.session = user
+      allow(Backend::Api::Sources::Package).to receive(:copy).and_return('<revision><acceptinfo rev="1" srcmd5="abc"/></revision>')
+      allow(Backend::Api::Sources::Package).to receive(:branch)
+      allow(target_package).to receive(:sources_changed)
+      allow(Package).to receive(:find_by_project_and_name).with(source_project.name, 'pkg').and_return(nil)
+      allow(action).to receive(:relink_source).and_return(true)
+    end
+
+    it 'does not raise when source package record is nil and relink_source is true' do
+      expect { action.execute_accept({}) }.not_to raise_error
+      expect(Backend::Api::Sources::Package).to have_received(:branch)
+    end
+  end
 end
