@@ -446,10 +446,8 @@ sub event_useforbuild {
   }
   for $prp (@{$gctx->{'prps'}}) {
     if ((split('/', $prp, 2))[0] eq $projid) {
-      if ((split('/', $prp, 2))[0] eq $projid) {
-        $changed_high->{$prp} = 2 if (split('/', $prp, 2))[0] eq $projid;
-        $changed_dirty->{$prp} = 1;
-      }
+      $changed_high->{$prp} = 2;
+      $changed_dirty->{$prp} = 1;
     }
   }
   $changed_high->{$projid} = 2;
@@ -484,6 +482,7 @@ sub event_exit {
   $schedstate->{'changed_low'} = $gctx->{'changed_low'};
   $schedstate->{'changed_med'} = $gctx->{'changed_med'};
   $schedstate->{'changed_high'} = $gctx->{'changed_high'};
+  $schedstate->{'changed_lowfront'} = $gctx->{'changed_lowfront'};
   $schedstate->{'lookat'} = \@new_lookat;
   $schedstate->{'lookat_oob'} = $gctx->{'lookat_med'};
   $schedstate->{'lookat_oobhigh'} = $gctx->{'lookat_high'};

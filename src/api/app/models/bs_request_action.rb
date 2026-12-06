@@ -5,6 +5,7 @@ class BsRequestAction < ApplicationRecord
 
   #### Constants
   VALID_SOURCEUPDATE_OPTIONS = %w[update noupdate cleanup].freeze
+  ALLOWED_SCMSYNC_PACKAGE_ACTION_TYPES = %i[delete add_role set_bugowner change_devel].freeze
   TYPES = %w[set_bugowner change_devel delete maintenance_incident maintenance_release release add_role submit].freeze
 
   #### Self config
@@ -12,7 +13,7 @@ class BsRequestAction < ApplicationRecord
   #### Attributes
 
   #### Associations macros (Belongs to, Has one, Has many)
-  belongs_to :bs_request, touch: true, optional: true
+  belongs_to :bs_request, touch: true, optional: true, counter_cache: true
   has_one :bs_request_action_accept_info, dependent: :delete
   has_many :comments, as: :commentable, dependent: :destroy
   has_one :comment_lock, as: :commentable, dependent: :destroy
@@ -972,7 +973,7 @@ class BsRequestAction < ApplicationRecord
       end
 
       if defined?(tpkg) && tpkg
-        if tpkg.scmsync.present?
+        if tpkg.scmsync.present? && !action_type.in?(ALLOWED_SCMSYNC_PACKAGE_ACTION_TYPES)
           raise RequestRejected,
                 "The target package #{target_project} #{target_package} is managed in an external SCM: #{tpkg.scmsync}"
         end

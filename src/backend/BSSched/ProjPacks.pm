@@ -37,6 +37,7 @@ package BSSched::ProjPacks;
 #   do_fetchprojpacks
 #   getconfig
 #   update_prpcheckuseforbuild
+#   setchanged_project
 #
 # static functions
 #   orderpackids
@@ -50,8 +51,8 @@ package BSSched::ProjPacks;
 #   remoteprojs
 #   delayedfetchprojpacks
 #   changed_high
-#   changed_med
 #   changed_low
+#   changed_lowfront
 #   changed_dirty
 #   prps
 #   channeldata
@@ -70,7 +71,7 @@ our $testprojid;
 
 use Build;	# for read_config
 use Data::Dumper;
-use Time::HiRes;
+use Time::HiRes ();
 
 use BSUtil;
 use BSSolv;	# for depsort and orderpackids
@@ -263,6 +264,20 @@ sub trigger_auto_deep_checks {
 }
 
 
+=head2 setchanged_project - call setchanged at the end of a resume function
+
+ TODO: add description
+
+=cut
+
+sub setchanged_project {
+  my ($gctx, $handle, $projid) = @_;
+  # first with the project as changeprp, this adds to the end of the lookat queue
+  BSSched::Lookat::setchanged($gctx, $projid, $handle->{'_changetype'}, $handle->{'_changelevel'});
+  # next with the changeprp if it is not the project, this adds to the beginning of the lookat queue
+  BSSched::Lookat::setchanged($gctx, $handle->{'_changeprp'}, $handle->{'_changetype'}, $handle->{'_changelevel'}) if $handle->{'_changeprp'} && $handle->{'_changeprp'} ne $projid;
+}
+
 =head2 get_projpacks_resume - async RPC bottom part of get_projpacks
 
  TODO: add description
@@ -290,7 +305,7 @@ sub get_projpacks_resume {
   if ($packids && !update_project_meta_check($gctx, $projid, $projpacksin)) {
     # had a critical change, we have to refetch *all* packages
     print "get_projpacks_resume: fetching all packages\n";
-    my $async = {'_changetype' => 'med'};
+    my $async = { '_changetype' => 'med' };
     $async->{'_lpackids'} = $handle->{'_lpackids'} if $handle->{'_lpackids'};
     get_projpacks($gctx, $async, $projid);
   }
@@ -338,26 +353,14 @@ sub get_projpacks_resume {
 	%lpackids = map {$_ => 1} @{$linked->{$lprojid}};
       }
       next unless %lpackids;
+      my $changetype = $xpackids ? 'lowfront' : 'low';
       # delay package source changes if possible
       if ($handle->{'_dolink'} == 2 && $lprojid ne $projid && $delayedfetchprojpacks) {
-        push @{$delayedfetchprojpacks->{$lprojid}}, sort keys %lpackids;
-        # we don't use setchanged because it unshifts the prps onto lookat
-        my $changed_med = $gctx->{'changed_med'};
-        my $changed_low = $gctx->{'changed_low'};
-        my $changed = $xpackids ? $changed_med : $changed_low;
-        my $changed_dirty = $gctx->{'changed_dirty'};
-        for my $prp (@{$gctx->{'prps'}}) {
-          next unless (split('/', $prp, 2))[0] eq $lprojid;
-	  if ($alllocked->{$prp}) {
-            $changed_low->{$prp} ||= 1;
-	  } else {
-            $changed->{$prp} ||= 1;
-	  }
-          $changed_dirty->{$prp} = 1;
-        }
-        next;
+	push @{$delayedfetchprojpacks->{$lprojid}}, sort keys %lpackids;
+	BSSched::Lookat::setchanged($gctx, $lprojid, $changetype, 1);
+	next;
       }
-      my $async = {'_changetype' => $xpackids ? 'med' : 'low'};
+      my $async = { '_changetype' => $changetype };
       get_projpacks($gctx, $async, $lprojid, sort keys %lpackids);
     }
   }
@@ -365,7 +368,7 @@ sub get_projpacks_resume {
   # no need to call setchanged if this is a package source change event
   # and the project does not exist (i.e. lives on another partition)
   return if $packids && !$projpacks->{$projid};
-  BSSched::Lookat::setchanged($gctx, $projid, $handle->{'_changetype'}, $handle->{'_changelevel'});
+  setchanged_project($gctx, $handle, $projid);
 }
 
 =head2 update_projpacks - incorporate all the new data from projpacksin into our projpacks data
@@ -414,6 +417,7 @@ sub update_projpacks {
       if ($projpacks->{$projid}) {
         # do not delete the missingpackages flag if we just update single packages
         $proj->{'missingpackages'} = 1 if $projpacks->{$projid}->{'missingpackages'};
+        $proj->{'remoteaccessdenied'} = 1 if $projpacks->{$projid}->{'remoteaccessdenied'};
         # use all packages/configs from old projpacks
         my $opackage = $projpacks->{$projid}->{'package'} || {};
         for (keys %$opackage) {
@@ -583,7 +587,7 @@ sub update_project_meta_resume {
     }
     # update meta failed or critical meta change, do it the hard way...
     # XXX: maybe set _dolink = 2?
-    my $async = {'_changetype' => $handle->{'_changetype'}, '_changelevel' => $handle->{'_changelevel'}};
+    my $async = { '_changetype' => $handle->{'_changetype'}, '_changelevel' => $handle->{'_changelevel'} };
     $async->{'_lpackids'} = $handle->{'_lpackids'} if $handle->{'_lpackids'};
     get_projpacks($gctx, $async, $projid);
     return;
@@ -597,10 +601,10 @@ sub update_project_meta_resume {
     my $packids = $handle->{'_lpackids'};
     if ($packids && @$packids) {
       # now get those packages as well
-      my $async = {'_dolink' => 2, '_changetype' => 'high', '_changelevel' => 1};
+      my $async = { '_dolink' => 2, '_changetype' => 'high', '_changelevel' => 1 };
       get_projpacks($gctx, $async, $projid, @$packids);
     } else {
-      BSSched::Lookat::setchanged($gctx, $projid, $handle->{'_changetype'}, $handle->{'_changelevel'});
+      setchanged_project($gctx, $handle, $projid);
     }
   } else {
     # project is gone!
@@ -1374,7 +1378,7 @@ sub delay_linkedpackages {
   return unless %$linked;
   my $delayedfetchprojpacks = $gctx->{'delayedfetchprojpacks'};
   my $changed_low = $gctx->{'changed_low'};
-  my $changed_med = $gctx->{'changed_med'};
+  my $changed_lowfront = $gctx->{'changed_lowfront'};
   my $changed_dirty = $gctx->{'changed_dirty'};
   my $alllocked = $gctx->{'alllocked'};
   my @lowfront_prps;
@@ -1392,16 +1396,10 @@ sub delay_linkedpackages {
       if ($alllocked->{$prp}) {
 	$changed_low->{$prp} ||= 1;
       } else {
-	#$changed_med->{$prp} ||= 1;
-	push @lowfront_prps, $prp
+	$changed_lowfront->{$prp} ||= 1;
       }
       $changed_dirty->{$prp} = 1;
     }
-  }
-  if (@lowfront_prps) {
-    # put those in front of the low queue
-    my $lookat_low  = $gctx->{'lookat_low'};
-    @$lookat_low = BSUtil::unify(@lowfront_prps, @$lookat_low);
   }
 }
 
@@ -1409,7 +1407,8 @@ sub delay_linkedpackages {
 
  Do all the delayed projpack fetches caused by source changes
 
- See do_fetchprojpacks
+ Called from the main scheduler loop. See do_fetchprojpacks below
+ for code that adds to the delayed queue.
 
  Returns 0 if an async fetch is in progress.
 
@@ -1462,7 +1461,7 @@ sub do_fetchprojpacks {
   my $projpacks = $gctx->{'projpacks'};
 
   my $changed_low = $gctx->{'changed_low'};
-  my $changed_med = $gctx->{'changed_med'};
+  my $changed_lowfront = $gctx->{'changed_lowfront'};
   my $changed_high = $gctx->{'changed_high'};
   my $changed_dirty = $gctx->{'changed_dirty'};
 
@@ -1559,7 +1558,7 @@ sub do_fetchprojpacks {
   my %fetchlinkedprojpacks_srcchange;
   for my $projid (sort keys %$fetchprojpacks) {
     my $changed = $lowprioproject->{$projid} && $projpacks->{$projid} && !$deepcheck->{$projid} ? $changed_low : $changed_high;
-    if (grep {!defined($_)} @{$fetchprojpacks->{$projid}}) {
+    if (grep {!defined($_) || $_ eq '/all'} @{$fetchprojpacks->{$projid}}) {
       for my $prp (@{$gctx->{'prps'}}) {
 	if ((split('/', $prp, 2))[0] eq $projid) {
 	  $changed->{$prp} = 2;
@@ -1590,7 +1589,7 @@ sub do_fetchprojpacks {
     }
   }
 
-  # pass3: update link information
+  # pass3: update linked packages as well
   if (%fetchlinkedprojpacks) {
     my $alllocked = $gctx->{'alllocked'};
     my $projpackchanged;
@@ -1598,34 +1597,21 @@ sub do_fetchprojpacks {
       my %packids = map {$_ => 1} @{$fetchlinkedprojpacks{$projid}};
       if ($asyncmode) {
 	my $async = { '_changelevel' => 1, '_changetype' => 'low' };
-	$async->{'_changetype'} = 'med' if $fetchlinkedprojpacks_srcchange{$projid};
+	$async->{'_changetype'} = 'lowfront' if $fetchlinkedprojpacks_srcchange{$projid};
 	get_projpacks($gctx, $async, $projid, sort keys %packids);
 	next;
       }
       get_projpacks($gctx, undef, $projid, sort keys %packids);
       $projpackchanged = 1;
-      # we assign source changed through links med prio,
+      # we assign source changed through links lowfront prio,
       # everything else is low prio
-      if ($fetchlinkedprojpacks_srcchange{$projid}) {
-	for my $prp (@{$gctx->{'prps'}}) {
-	  if ((split('/', $prp, 2))[0] eq $projid) {
-	    if ($alllocked->{$prp}) {
-	      $changed_low->{$prp} ||= 1;
-	    } else {
-	      $changed_med->{$prp} ||= 1;
-	    }
-	    $changed_dirty->{$prp} = 1;
-	  }
+      my $changed = $fetchlinkedprojpacks_srcchange{$projid} ? $changed_lowfront : $changed_low;
+      for my $prp (@{$gctx->{'prps'}}) {
+        if ((split('/', $prp, 2))[0] eq $projid) {
+	  $changed->{$prp} ||= 1;
+	  $changed_dirty->{$prp} = 1;
 	}
-	$changed_med->{$projid} ||= 1;
-      } else {
-	for my $prp (@{$gctx->{'prps'}}) {
-	  if ((split('/', $prp, 2))[0] eq $projid) {
-	    $changed_low->{$prp} ||= 1;
-	    $changed_dirty->{$prp} = 1;
-	  }
-	}
-	$changed_low->{$projid} ||= 1;
+	$changed->{$projid} ||= 1;
       }
     }
     get_projpacks_postprocess($gctx) if $projpackchanged;	# just in case...
@@ -1862,7 +1848,7 @@ sub get_remoteproject_resume {
   BSSched::Remote::remotemap2remoteprojs($gctx, $projpacksin->{'remotemap'});
   get_projpacks_postprocess_projects($gctx);
   $gctx->{'remotemissing'}->{$projid} = 1 if !$gctx->{'projpacks'}->{$projid} && !$gctx->{'remoteprojs'}->{$projid};
-  BSSched::Lookat::setchanged($gctx, $handle->{'_changeprp'}, $handle->{'_changetype'}, $handle->{'_changelevel'});
+  setchanged_project($gctx, $handle, $projid);
 }
 
 sub get_remoteproject {

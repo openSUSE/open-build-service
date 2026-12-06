@@ -10,8 +10,16 @@ module Webui::RequestsFilter # rubocop:disable Metrics/ModuleLength
     SortBy.new(name: 'Most Comments', value: 'most_comments', sql: 'comments_count DESC'),
     SortBy.new(name: 'Least Comments', value: 'least_comments', sql: 'comments_count'),
     SortBy.new(name: 'Most Reviews', value: 'most_reviews', sql: 'reviews_count DESC'),
-    SortBy.new(name: 'Least Reviews', value: 'least_reviews', sql: 'reviews_count')
+    SortBy.new(name: 'Least Reviews', value: 'least_reviews', sql: 'reviews_count'),
+    SortBy.new(name: 'Most Actions', value: 'most_actions', sql: 'bs_request_actions_count DESC'),
+    SortBy.new(name: 'Least Actions', value: 'least_actions', sql: 'bs_request_actions_count')
   ].freeze
+
+  def filter_and_preload_bs_requests(flipper_actor: User.session)
+    filter_requests
+    @bs_requests = @bs_requests.page(params[:page]).includes(:bs_request_actions)
+    @bs_requests = @bs_requests.includes(labels: :label_template) if Flipper.enabled?(:labels, flipper_actor)
+  end
 
   def filter_requests
     @selected_filter = { states: %w[new review], action_types: [], creators: [],
@@ -101,6 +109,20 @@ module Webui::RequestsFilter # rubocop:disable Metrics/ModuleLength
     @bs_requests = @bs_requests.where(created_at: ..Time.zone.parse(@selected_filter['created_at_to']))   if @selected_filter['created_at_to'].present?
   end
 
+  # incoming_query, outgoing_query and review_query are expected to be implemented
+  # by the including controller, as they differ per owner (user, group, project, package).
+  def filter_involvement
+    @selected_filter['involvement'] = params[:involvement] if params[:involvement]&.compact_blank.present?
+    bs_requests_filters = []
+
+    # We want to hit the database immediately, the @bs_request query is already complicated enough. No need to add sub-queries to it...
+    bs_requests_filters << incoming_query if @selected_filter['involvement'].include?('incoming')
+    bs_requests_filters << outgoing_query if @selected_filter['involvement'].include?('outgoing')
+    bs_requests_filters << review_query   if @selected_filter['involvement'].include?('review')
+
+    @bs_requests = @bs_requests.merge(bs_requests_filters.inject(:or)) if bs_requests_filters.length.positive?
+  end
+
   def filter_labels
     incoming_label_filters = Array(params[:labels]).compact_blank
     return if incoming_label_filters.blank?
@@ -133,9 +155,9 @@ module Webui::RequestsFilter # rubocop:disable Metrics/ModuleLength
     return if params[:search].blank?
 
     @selected_filter['search'] = params[:search]
-    search_for_ids_options = { per_page: TEXT_SEARCH_MAX_RESULTS }
+    search_for_ids_options = { per_page: TEXT_SEARCH_MAX_RESULTS, star: true }
 
-    if BsRequest.search_count(@selected_filter['search']) > TEXT_SEARCH_MAX_RESULTS
+    if BsRequest.search_count(@selected_filter['search'], star: true) > TEXT_SEARCH_MAX_RESULTS
       # De-group before counting: filter_labels may have added a GROUP BY, and calling
       # .count on a grouped relation returns a Hash ({id => count}), which raises when
       # compared against an Integer. unscope(:group) keeps this an Integer count.
