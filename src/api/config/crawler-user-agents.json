@@ -87,11 +87,12 @@
     ]
   },
   {
-    "pattern": "Feedfetcher-Google",
+    "pattern": "Feedfetcher-Google|FeedFetcher-Google;",
     "addition_date": "2018/06/27",
-    "url": "https://support.google.com/webmasters/answer/178852",
+    "url": "https://developers.google.com/crawling/docs/crawlers-fetchers/feedfetcher",
     "instances": [
-      "Feedfetcher-Google; (+http://www.google.com/feedfetcher.html; 1 subscribers; feed-id=728742641706423)"
+      "Feedfetcher-Google; (+http://www.google.com/feedfetcher.html; 1 subscribers; feed-id=728742641706423)",
+      "FeedFetcher-Google; (+http://www.google.com/feedfetcher.html)"
     ],
     "description": "Google's feed fetcher bot for fetching RSS and Atom feeds for Google services",
     "tags": [
@@ -6543,7 +6544,8 @@
     "url": "https://openai.com/bot",
     "description": "ChatGPT user web crawler bot",
     "tags": [
-      "ai-crawler"
+      "ai-crawler",
+      "ai-user-fetch"
     ]
   },
   {
@@ -7218,10 +7220,11 @@
     ]
   },
   {
-    "pattern": "Expanse",
+    "pattern": "[Xx]panse",
     "addition_date": "2024/02/01",
     "instances": [
-      "Expanse, a Palo Alto Networks company, searches across the global IPv4 space multiple times per day to identify customers&#39; presences on the Internet. If you would like to be excluded from our scans, please send IP addresses/domains to: scaninfo@paloaltonetworks.com"
+      "Expanse, a Palo Alto Networks company, searches across the global IPv4 space multiple times per day to identify customers&#39; presences on the Internet. If you would like to be excluded from our scans, please send IP addresses/domains to: scaninfo@paloaltonetworks.com",
+      "Hello from Palo Alto Networks, find out more about our scans in https://docs-cortex.paloaltonetworks.com/r/1/Cortex-Xpanse/Scanning-activity"
     ],
     "url": "https://www.paloaltonetworks.com/cortex/cortex-xpanse",
     "description": "Palo Alto Networks Expanse bot for internet asset discovery",
@@ -7401,7 +7404,8 @@
     "url": "https://developers.facebook.com/docs/sharing/webmasters/web-crawlers",
     "description": "Meta external fetcher web crawler bot",
     "tags": [
-      "social-preview"
+      "social-preview",
+      "ai-user-fetch"
     ]
   },
   {
@@ -7701,7 +7705,8 @@
     ],
     "description": "Anthropic Claude user web crawler bot",
     "tags": [
-      "ai-crawler"
+      "ai-crawler",
+      "ai-user-fetch"
     ]
   },
   {
@@ -8065,7 +8070,8 @@
     "description": "Perplexity user web crawler bot",
     "tags": [
       "ai-crawler",
-      "search-engine"
+      "search-engine",
+      "ai-user-fetch"
     ]
   },
   {
@@ -8121,12 +8127,14 @@
   {
     "pattern": "MistralAI-User",
     "addition_date": "2026/04/07",
+    "url": "https://docs.mistral.ai/robots",
     "instances": [
       "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; MistralAI-User/1.0; +https://docs.mistral.ai/robots)"
     ],
-    "description": "Mistral AI web crawler bot for content indexing",
+    "description": "MistralAI-User is for user actions in Vibe. When users ask Vibe a question, it may visit a web page to help answer and include a link to the source in its response.",
     "tags": [
-      "ai-crawler"
+      "ai-crawler",
+      "ai-user-fetch"
     ]
   },
   {
@@ -8346,18 +8354,6 @@
     "description": "Direqt's AI search indexer",
     "tags": [
       "ai-crawler"
-    ]
-  },
-  {
-    "pattern": "AP3A\\.240617\\.008",
-    "url": "https://knownagents.com/agents/008",
-    "instances": [
-      "Mozilla/5.0 (Linux; Android 15; CPH2557 Build/AP3A.240617.008; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/142.0.7444.142 Mobile Safari/537.36 Instagram 406.0.0.58.159 Android (35/15; 480dpi; 1080x2400; OPPO; CPH2557; OP573DL1; mt6833; en_MY; 822918295; IABMV/1) NV/1"
-    ],
-    "addition_date": "2026/04/26",
-    "description": "80legs web scraping service",
-    "tags": [
-      "scanner"
     ]
   },
   {
@@ -18246,18 +18242,6 @@
     ]
   },
   {
-    "pattern": "Zapier",
-    "url": "https://zapier.com/",
-    "instances": [
-      "Zapier"
-    ],
-    "description": "Automation client fetching web pages metadata and content for workflow integration",
-    "addition_date": "2026/04/17",
-    "tags": [
-      "seo"
-    ]
-  },
-  {
     "pattern": "Zendesk Webhook",
     "url": "https://support.zendesk.com/",
     "instances": [
@@ -18550,6 +18534,196 @@
     "description": "SeltzSitemapFetcher reads sitemaps for the Seltz web search index, which is built for AI agents and apps.",
     "tags": [
       "ai-crawler"
+    ]
+  },
+  {
+    "pattern": "NVIDIABOT",
+    "url": "https://www.nvidia.com/en-us/security/",
+    "instances": [
+      "[NVIDIA]-[PSIRT@nvidia.com]-[NSPECT-I05S-FIEU]-[NVIDIABOT]"
+    ],
+    "addition_date": "2026/11/19",
+    "description": "Self-identifying scanner of the NVIDIA Product Security team; the User-Agent carries its contact address psirt@nvidia.com and the scan identifier NSPECT-I05S-FIEU.",
+    "tags": [
+      "scanner"
+    ]
+  },
+  {
+    "pattern": "EnfiladeBot",
+    "addition_date": "2026/11/07",
+    "url": "https://enfilade.guide/en/about-our-crawler",
+    "instances": [
+      "EnfiladeBot/1.0 (+https://enfilade.guide/en/about-our-crawler)"
+    ],
+    "description": "EnfiladeBot is the crawler of the Enfilade museum catalogue. It reads the pages of museum websites listed in the catalogue for opening hours, prices, tickets and exhibitions, at most one request per host every 2 seconds. It obeys robots.txt (RFC 9309) and signs its requests with HTTP Message Signatures (Web Bot Auth).",
+    "tags": [
+      "monitoring"
+    ],
+    "verification": [
+      {
+        "type": "web-bot-auth",
+        "directory": "https://enfilade.guide/.well-known/http-message-signatures-directory"
+      }
+    ]
+  },
+  {
+    "pattern": "HatchFeed",
+    "url": "https://agent.meta.ai",
+    "instances": [
+      "HatchFeed/1.0 (+https://agent.meta.ai; link preview)"
+    ],
+    "addition_date": "2026/11/16",
+    "description": "Link-preview fetcher of Meta's Muse AI agent (agent.meta.ai redirects to muse.ai). It fetches pages and their Open Graph images shortly after a signed meta-webindexer request from the same Cloudflare IPv6 range, and does not request robots.txt.",
+    "tags": [
+      "social-preview"
+    ]
+  },
+  {
+    "pattern": "AIManagedAgents-Agent",
+    "url": "https://agents.needmomentum.com/",
+    "instances": [
+      "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36 AIManagedAgents-Agent/1.0 (+https://agents.needmomentum.com/)",
+      "AIManagedAgents-Agent/1.0 (+https://agents.needmomentum.com/)"
+    ],
+    "addition_date": "2026/11/15",
+    "description": "Website monitoring and operations agent operated by AI Managed Agents. It reads robots.txt first, makes read-only requests to public pages and signs its requests with Web Bot Auth.",
+    "tags": [
+      "monitoring"
+    ]
+  },
+  {
+    "pattern": "Azure Traffic Manager",
+    "url": "https://learn.microsoft.com/en-us/azure/traffic-manager/traffic-manager-monitoring",
+    "instances": [
+      "Azure Traffic Manager Endpoint Monitor"
+    ],
+    "addition_date": "2026/11/19",
+    "description": "Azure Traffic Manager probes a monitored endpoint from multiple regions to decide whether traffic should be routed to it.",
+    "tags": [
+      "monitoring"
+    ]
+  },
+  {
+    "pattern": "Anubis-OGTag-Fetcher",
+    "url": "https://github.com/TecharoHQ/anubis",
+    "instances": [
+      "Anubis-OGTag-Fetcher/1.0"
+    ],
+    "addition_date": "2026/11/19",
+    "description": "Anubis-OGTag-Fetcher belongs to Anubis, a proof-of-work anti-scraper proxy; it fetches a page to build the link preview shown on Anubis' own challenge page, so the request comes from the site's own infrastructure.",
+    "tags": [
+      "http-library"
+    ]
+  },
+  {
+    "pattern": "ContentSquare Static Resource Scraper",
+    "url": "https://www.contentsquare.com/",
+    "instances": [
+      "ContentSquare Static Resource Scraper"
+    ],
+    "addition_date": "2026/11/19",
+    "description": "Contentsquare fetches the static resources of pages that its experience analytics script runs on, such as scripts and stylesheets.",
+    "tags": [
+      "monitoring"
+    ]
+  },
+  {
+    "pattern": "DigitalOcean Uptime Probe",
+    "url": "https://docs.digitalocean.com/products/uptime/",
+    "instances": [
+      "DigitalOcean Uptime Probe 0.28.0 (https://digitalocean.com)"
+    ],
+    "addition_date": "2026/11/19",
+    "description": "DigitalOcean Uptime checks a site from several regions on a schedule and alerts the owner when it fails to answer.",
+    "tags": [
+      "monitoring"
+    ]
+  },
+  {
+    "pattern": "GoDaddy-UptimeMonitoring",
+    "url": "https://www.godaddy.com/pro/site-maintenance",
+    "instances": [
+      "GoDaddy-UptimeMonitoring"
+    ],
+    "addition_date": "2026/11/19",
+    "description": "GoDaddy uptime monitoring checks customer sites on a schedule and alerts the owner when a site stops responding.",
+    "tags": [
+      "monitoring"
+    ]
+  },
+  {
+    "pattern": "Ottabot",
+    "url": "",
+    "addition_date": "2023/09/06",
+    "instances": [
+      "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.77 Safari/537.36 (Ottabot/0.1.0)"
+    ]
+  },
+  {
+    "pattern": "^RiverBot",
+    "url": "https://river.ai/bot",
+    "instances": [
+      "RiverBot/1.0 (+https://river.ai/bot)"
+    ],
+    "addition_date": "2026/11/26",
+    "description": "River's web crawler. It fetches publicly available web pages that River uses to train and evaluate its AI models, follows robots.txt, and sends its requests from the addresses listed in https://river.ai/riverbot.json.",
+    "tags": [
+      "ai-crawler"
+    ],
+    "verification": [
+      {
+        "type": "web-bot-auth",
+        "directory": "https://river.ai/.well-known/http-message-signatures-directory"
+      }
+    ]
+  },
+  {
+    "pattern": "InstaWP",
+    "url": "https://instawp.com/",
+    "instances": [
+      "InstaWP Uptime Monitoring/1.0",
+      "InstaWP/1.0 (https://instawp.com; support@instawp.com) Connect/UptimeMonitoring"
+    ],
+    "addition_date": "2026/11/19",
+    "description": "InstaWP's uptime monitor checks its customers' WordPress sites and alerts the owner when one goes down.",
+    "tags": [
+      "monitoring"
+    ]
+  },
+  {
+    "pattern": "EchelonGraphBot",
+    "url": "https://echelongraph.io/bot",
+    "instances": [
+      "EchelonGraphBot/1.0 (+https://echelongraph.io/bot)"
+    ],
+    "addition_date": "2026/11/27",
+    "description": "EchelonGraph's Radar prober checks the public reachability, HTTP status, TLS configuration and response time of popular websites. It honours robots.txt, sends no credentials and tests nothing for weaknesses. Opt-out and documentation: https://echelongraph.io/bot. Contact: support@echelongraph.io.",
+    "tags": [
+      "monitoring"
+    ],
+    "verification": [
+      {
+        "type": "web-bot-auth",
+        "directory": "https://echelongraph.io/.well-known/http-message-signatures-directory"
+      }
+    ]
+  },
+  {
+    "pattern": "CookieRocksBot",
+    "url": "https://cookierocks.com/bot/",
+    "instances": [
+      "CookieRocksBot/1.0 (+https://cookierocks.com/bot/)"
+    ],
+    "addition_date": "2026/11/27",
+    "description": "Cookie Rocks visits the home page of public WordPress sites, at most once a month, to see which consent tool and which third-party tools they load. It reads the HTML only, honours robots.txt and signs its requests. Opt-out and documentation: https://cookierocks.com/bot/. Contact: support@cookierocks.com.",
+    "tags": [
+      "monitoring"
+    ],
+    "verification": [
+      {
+        "type": "web-bot-auth",
+        "directory": "https://cookierocks.com/.well-known/http-message-signatures-directory"
+      }
     ]
   }
 ]
