@@ -1,6 +1,6 @@
 require 'webmock/rspec'
 
-RSpec.describe BsRequestActionWebuiInfosJob, :vcr do
+RSpec.describe BsRequestActionWebuiInfosJob do
   include ActiveJob::TestHelper
 
   let(:source_project) { create(:project, name: 'source_project') }
@@ -14,7 +14,7 @@ RSpec.describe BsRequestActionWebuiInfosJob, :vcr do
   end
   let(:request_action) { request.bs_request_actions.first }
 
-  describe '#perform' do
+  describe '#perform', :vcr do
     context 'for a target package' do
       subject { BsRequestActionWebuiInfosJob.new.perform(request_action) }
 
@@ -108,6 +108,61 @@ RSpec.describe BsRequestActionWebuiInfosJob, :vcr do
 
       # The Job always returns the result for the target package, therefore we need check for the request to be made
       it { expect(a_request(:post, path)).to have_been_made.once }
+    end
+  end
+
+  # These examples stub the diff, so they don't talk to the backend
+  describe '#perform with a failing diff' do
+    subject { BsRequestActionWebuiInfosJob.new.perform(request_action) }
+
+    let(:user) { create(:confirmed_user, :with_home) }
+    let(:request) { create(:bs_request_with_submit_action, creator: user) }
+    let(:request_action) { request.bs_request_actions.first }
+    let(:error_message) { 'The diff call for home:user/package failed: tar: exit status 512' }
+    let(:differ) { instance_double(BsRequestAction::Differ::ForSource) }
+
+    before do
+      allow(BsRequestAction::Differ::ForSource).to receive(:new).and_return(differ)
+    end
+
+    after do
+      request_action.forget_diff_error
+    end
+
+    context 'when generating the diff fails' do
+      before do
+        allow(differ).to receive(:perform).and_raise(BsRequestAction::Errors::DiffError, error_message)
+      end
+
+      it 'remembers the error for the web UI' do
+        subject
+        expect(request_action.remembered_diff_error).to eq(error_message)
+      end
+    end
+
+    context 'when generating the diff succeeds after it failed before' do
+      before do
+        request_action.remember_diff_error(error_message)
+        allow(differ).to receive(:perform).and_return('')
+      end
+
+      it 'forgets the error' do
+        subject
+        expect(request_action.remembered_diff_error).to be_nil
+      end
+    end
+
+    context 'when generating the diff for a tar file limit fails' do
+      subject { BsRequestActionWebuiInfosJob.new.perform(request_action, tarlimit: 10_000) }
+
+      before do
+        allow(differ).to receive(:perform).and_raise(BsRequestAction::Errors::DiffError, error_message)
+      end
+
+      it 'remembers the error for that tar file limit' do
+        subject
+        expect(request_action.remembered_diff_error(tarlimit: 10_000)).to eq(error_message)
+      end
     end
   end
 end

@@ -21,14 +21,19 @@ class BsRequestActionWebuiInfosJob < ApplicationJob
 
   private
 
-  def silent
+  # Generating a diff that fails never fills the backend's cache, so remember the error for the
+  # web UI. Missing projects or packages are reported by the web UI itself.
+  def silent(bs_request_action, superseded_bs_request_action: nil, tarlimit: nil)
     yield
-  rescue BsRequestAction::Errors::DiffError, Project::UnknownObjectError, Package::UnknownObjectError
+    bs_request_action.forget_diff_error(superseded_bs_request_action:, tarlimit:)
+  rescue BsRequestAction::Errors::DiffError => e
+    bs_request_action.remember_diff_error(e.message, superseded_bs_request_action:, tarlimit:)
+  rescue Project::UnknownObjectError, Package::UnknownObjectError
     # as this is only for caching, we can ignore these errors
   end
 
   def for_target_package(bs_request_action, source_package_names)
-    silent do
+    silent(bs_request_action) do
       BsRequestAction::Differ::ForSource.new(
         bs_request_action: bs_request_action,
         source_package_names: source_package_names,
@@ -45,8 +50,8 @@ class BsRequestActionWebuiInfosJob < ApplicationJob
   end
 
   def for_a_superseded_request(superseded_request, bs_request_action, source_package_names)
-    silent do
-      superseded_bs_request_action = bs_request_action.find_action_with_same_target(superseded_request)
+    superseded_bs_request_action = bs_request_action.find_action_with_same_target(superseded_request)
+    silent(bs_request_action, superseded_bs_request_action:) do
       BsRequestAction::Differ::ForSource.new(
         bs_request_action: bs_request_action,
         source_package_names: source_package_names,
@@ -56,7 +61,7 @@ class BsRequestActionWebuiInfosJob < ApplicationJob
   end
 
   def for_tar_file_limit(bs_request_action, source_package_names, tarlimit)
-    silent do
+    silent(bs_request_action, tarlimit:) do
       BsRequestAction::Differ::ForSource.new(
         bs_request_action: bs_request_action,
         source_package_names: source_package_names,

@@ -7,6 +7,8 @@ class BsRequestAction < ApplicationRecord
   VALID_SOURCEUPDATE_OPTIONS = %w[update noupdate cleanup].freeze
   ALLOWED_SCMSYNC_PACKAGE_ACTION_TYPES = %i[delete add_role set_bugowner change_devel].freeze
   TYPES = %w[set_bugowner change_devel delete maintenance_incident maintenance_release release add_role submit].freeze
+  # How long the web UI shows a failed diff before BsRequestActionWebuiInfosJob tries again
+  DIFF_ERROR_EXPIRY = 1.hour
 
   #### Self config
 
@@ -262,7 +264,7 @@ class BsRequestAction < ApplicationRecord
 
       sd = sourcediff(opts)
     rescue DiffError, Project::UnknownObjectError, Package::UnknownObjectError => e
-      return [{ error: e.message }]
+      return [{ error: webui_diff_error_message(e, opts) }]
     end
 
     sorted_filenames_from_sourcediff(sd)
@@ -275,6 +277,21 @@ class BsRequestAction < ApplicationRecord
     return false if sourcediff_results.present? && errors.empty?
 
     errors.any? { |e| e.include?('diff not yet in cache') }
+  end
+
+  # BsRequestActionWebuiInfosJob generates the diffs that the web UI reads from the backend's cache.
+  # If generating one fails, the backend never caches it, so the job remembers the error for the
+  # web UI to show instead of waiting for the diff forever.
+  def remember_diff_error(message, superseded_bs_request_action: nil, tarlimit: nil)
+    Rails.cache.write(diff_error_cache_key(superseded_bs_request_action, tarlimit), message, expires_in: DIFF_ERROR_EXPIRY)
+  end
+
+  def forget_diff_error(superseded_bs_request_action: nil, tarlimit: nil)
+    Rails.cache.delete(diff_error_cache_key(superseded_bs_request_action, tarlimit))
+  end
+
+  def remembered_diff_error(superseded_bs_request_action: nil, tarlimit: nil)
+    Rails.cache.read(diff_error_cache_key(superseded_bs_request_action, tarlimit))
   end
 
   def find_action_with_same_target(other_bs_request)
@@ -872,6 +889,19 @@ class BsRequestAction < ApplicationRecord
   end
 
   private
+
+  def diff_error_cache_key(superseded_bs_request_action, tarlimit)
+    ['bs_request_action_diff_error', id, superseded_bs_request_action&.id, tarlimit.presence&.to_s]
+  end
+
+  def webui_diff_error_message(error, opts)
+    return error.message unless opts[:cacheonly] && error.message.include?('diff not yet in cache')
+
+    remembered_error = remembered_diff_error(superseded_bs_request_action: opts[:superseded_bs_request_action], tarlimit: opts[:tarlimit])
+    return error.message unless remembered_error
+
+    "Could not generate the diff: #{remembered_error}"
+  end
 
   def cache_diffs
     return unless CONFIG['global_write_through']

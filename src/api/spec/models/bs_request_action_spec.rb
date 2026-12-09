@@ -425,4 +425,50 @@ RSpec.describe BsRequestAction do
       it { expect(bs_request_action.seen_by_users).not_to include(user) }
     end
   end
+
+  describe '#webui_sourcediff' do
+    let(:bs_request) { create(:bs_request_with_submit_action, creator: user) }
+    let(:bs_request_action) { bs_request.bs_request_actions.first }
+    let(:job_error) { 'The diff call for home:request_user/package failed: tar: exit status 512' }
+
+    before do
+      allow(bs_request_action).to receive(:sourcediff).and_raise(BsRequestAction::Errors::DiffError, 'diff not yet in cache')
+    end
+
+    after do
+      bs_request_action.forget_diff_error
+    end
+
+    context 'when the diff is not cached yet' do
+      it { expect(bs_request_action.webui_sourcediff(cacheonly: 1)).to eq([{ error: 'diff not yet in cache' }]) }
+      it { expect(bs_request_action.diff_not_cached).to be(true) }
+    end
+
+    context 'when generating the diff failed' do
+      before do
+        bs_request_action.remember_diff_error(job_error)
+      end
+
+      it { expect(bs_request_action.webui_sourcediff(cacheonly: 1)).to eq([{ error: "Could not generate the diff: #{job_error}" }]) }
+      it { expect(bs_request_action.diff_not_cached).to be(false) }
+    end
+
+    context 'when generating the diff failed for a different tar file limit' do
+      before do
+        bs_request_action.remember_diff_error(job_error, tarlimit: 10_000)
+      end
+
+      it { expect(bs_request_action.webui_sourcediff(cacheonly: 1)).to eq([{ error: 'diff not yet in cache' }]) }
+      it { expect(bs_request_action.webui_sourcediff(cacheonly: 1, tarlimit: 10_000)).to eq([{ error: "Could not generate the diff: #{job_error}" }]) }
+    end
+
+    context 'when the failed diff is forgotten' do
+      before do
+        bs_request_action.remember_diff_error(job_error)
+        bs_request_action.forget_diff_error
+      end
+
+      it { expect(bs_request_action.diff_not_cached).to be(true) }
+    end
+  end
 end
