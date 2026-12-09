@@ -44,42 +44,49 @@ class SourcePackageMetaController < SourceController
   def update
     # check for project
     if Package.exists_by_project_and_name(@project_name, @package_name, follow_project_links: false)
-      pkg = Package.get_by_project_and_name(@project_name, @package_name, use_source: false)
-
-      authorize pkg, :update?
-
-      change_package_protection_level?(pkg)
-
-      pkg.comment = params[:comment]
-      pkg.update_from_xml(@request_data)
+      update_existing_package
     else
-      prj = Project.get_by_name(@project_name)
-      # necessary to pass the policy_class here
-      # if its remote prj is a string
-      authorize prj, :update?, policy_class: ProjectPolicy
-      pkg = prj.packages.new(name: @package_name)
-      pkg.comment = params[:comment]
-      return unless update_inherited_package_from_xml(pkg)
+      create_package
     end
-
-    render_ok
+    # create_package renders its own error when saving the new package fails
+    render_ok unless performed?
   end
 
   private
 
-  # The package only exists via project inheritance, so we build and save a new
-  # local package. Saving it can raise ActiveRecord::RecordNotSaved, which -
-  # unlike the existing-package path - is not mapped to a client error and would
-  # otherwise surface as a 500. Treat it as a 400, the same validation error
-  # users get for a non-inherited package (#19529). The authorization check in
-  # #update stays outside this rescue so authorization failures keep returning
-  # 403. Returns false when an error was rendered so #update skips render_ok.
-  def update_inherited_package_from_xml(pkg)
-    pkg.update_from_xml(@request_data)
-    true
+  def update_existing_package
+    pkg = Package.get_by_project_and_name(@project_name, @package_name, use_source: false)
+
+    authorize pkg, :update?
+
+    change_package_protection_level?(pkg)
+    update_package_from_xml(pkg)
+  end
+
+  def create_package
+    prj = Project.get_by_name(@project_name)
+    # necessary to pass the policy_class here
+    # if its remote prj is a string
+    authorize prj, :update?, policy_class: ProjectPolicy
+    update_package_from_xml(prj.packages.new(name: @package_name))
   rescue ActiveRecord::RecordNotSaved => e
+    # Saving the new local package (for example one that so far only exists via
+    # project inheritance) can raise ActiveRecord::RecordNotSaved. Unlike the
+    # existing-package path this is not mapped to a client error and would
+    # otherwise surface as a 500. Treat it as a 400, the same validation error
+    # users get for a non-inherited package (#19529). The authorization check
+    # above raises before anything is saved, so denials keep returning 403.
     render_error status: 400, errorcode: 'invalid_record', message: e.message
-    false
+  rescue ActiveRecord::RecordNotUnique
+    # A concurrent request created the package first: update it, as if it had existed
+    raise unless Package.exists_by_project_and_name(@project_name, @package_name, follow_project_links: false)
+
+    update_existing_package
+  end
+
+  def update_package_from_xml(pkg)
+    pkg.comment = params[:comment]
+    pkg.update_from_xml(@request_data)
   end
 
   def change_package_protection_level?(pkg)
@@ -95,7 +102,7 @@ class SourcePackageMetaController < SourceController
   end
 
   def user_not_authorized(exception)
-    policy_name = exception.policy.class.to_s.underscore == :package_policy ? :package : :project
+    policy_name = exception.policy.is_a?(PackagePolicy) ? :package : :project
 
     render_error status: 403,
                  errorcode: "update_#{policy_name}_not_authorized",

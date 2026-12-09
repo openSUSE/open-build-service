@@ -16,6 +16,7 @@ class DistroRelease < ApplicationRecord
   has_many :repository_architectures, through: :distro_release_repository_architectures
   has_many :repositories, through: :repository_architectures
   has_many :projects, through: :repositories
+  has_many :packages, -> { group(:name) }, through: :projects
 
   #### Callbacks macros: before_save, after_save, etc.
 
@@ -32,8 +33,13 @@ class DistroRelease < ApplicationRecord
 
   #### To define class methods as private use private_class_method
   #### private
+  def to_param = name
 
   #### Instance methods (public and then protected/private)
+
+  def latest_local_package_versions
+    packages.includes(:latest_local_version).to_h { |package| [package.name, package.latest_local_version&.version] }
+  end
 
   #### Alias of methods
 end
