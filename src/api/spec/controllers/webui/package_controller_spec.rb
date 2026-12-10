@@ -153,6 +153,22 @@ RSpec.describe Webui::PackageController, :vcr do
         it { expect(response).to redirect_to(package_show_path(project: user.home_project, package: package_with_revisions)) }
       end
     end
+
+    context 'with a package that has services' do
+      before do
+        get :show, params: { project: user.home_project, package: create(:package_with_service, name: 'service_package', project: user.home_project) }
+      end
+
+      it { expect(assigns(:services)).to be(true) }
+    end
+
+    context 'with a package that has only services which do not run on the server' do
+      before do
+        get :show, params: { project: user.home_project, package: create(:package_with_manual_service, name: 'manual_service_package', project: user.home_project) }
+      end
+
+      it { expect(assigns(:services)).to be(false) }
+    end
   end
 
   describe 'GET #revisions' do
@@ -739,6 +755,20 @@ RSpec.describe Webui::PackageController, :vcr do
       it 'asks the backend for the rpmlint log of the flavor' do
         expect(Backend::Api::BuildResults::Binaries).to have_received(:rpmlint_log).with(source_project.name, flavor, 'openSUSE_Tumbleweed', 'x86_64')
       end
+    end
+  end
+
+  describe '#services_run_on_server?' do
+    let(:package) { instance_double(Package) }
+
+    before do
+      allow(package).to receive(:source_file).and_raise(Backend::Error)
+      controller.instance_variable_set(:@files, [{ 'name' => '_service' }])
+      controller.instance_variable_set(:@package, package)
+    end
+
+    it 'still offers to trigger the services if the _service file cannot be read' do
+      expect(controller.send(:services_run_on_server?)).to be(true)
     end
   end
 end
