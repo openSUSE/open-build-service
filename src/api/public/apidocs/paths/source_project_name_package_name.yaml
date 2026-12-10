@@ -101,6 +101,7 @@ get:
         * `products`: Show all products of a package (works only on `_product` or `000product` packages).
         * `productrepositories`: Show all repositories used in product definitions (or a given product).
         * `versions`: Show the current and upstream versions for the given package.
+          The package labels (name and color) are included as well.
       example: issues
     - in: query
       name: withlinked
@@ -269,6 +270,10 @@ get:
                 <package project="home:Admin" name="efl">
                   <version type="local">1.28.0</version>
                   <version type="upstream">1.28.1</version>
+                  <labels>
+                    <label name="outdated" color="#ff0000"/>
+                    <label name="reviewed" color="#00ff00"/>
+                  </labels>
                 </package>
         application/x-cpio:
           schema:
