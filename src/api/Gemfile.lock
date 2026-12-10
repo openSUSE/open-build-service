@@ -94,7 +94,7 @@ GEM
       rails (>= 6.0)
       zeitwerk
     amq-protocol (2.10.0)
-    annotaterb (4.25.0)
+    annotaterb (4.26.0)
       activerecord (>= 6.0.0)
       activesupport (>= 6.0.0)
     ansi (1.6.1)
@@ -172,7 +172,7 @@ GEM
     down (6.1.2)
       addressable (~> 2.8)
       tempfile (>= 0.3.1)
-    drb (2.2.3)
+    drb (2.3.0)
     erb (6.0.7)
     erubi (1.13.1)
     execjs (2.10.2)
