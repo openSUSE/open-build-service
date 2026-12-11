@@ -906,4 +906,38 @@ RSpec.describe Project, :vcr do
       it { expect(linking_project.links_to_scmsync?).to be(false) }
     end
   end
+
+  describe 'scmsync in #render_xml' do
+    subject { Xmlhash.parse(project.render_xml).value('scmsync') }
+
+    let(:project) { create(:project, name: 'scmsync_meta_project', scmsync: scmsync) }
+
+    context 'when scmsync is nil' do
+      let(:scmsync) { nil }
+
+      it { is_expected.to be_nil }
+    end
+
+    context 'when scmsync is empty' do
+      let(:scmsync) { '' }
+
+      it { is_expected.to eq('') }
+    end
+
+    context 'when scmsync is a URL' do
+      let(:scmsync) { 'https://src.opensuse.org/pool/_ObsPrj.git' }
+
+      it { is_expected.to eq(scmsync) }
+    end
+
+    context 'when the meta sets an empty scmsync element' do
+      let(:scmsync) { nil }
+
+      before do
+        project.update_from_xml!(Xmlhash.parse("<project name='#{project.name}'><title/><description/><scmsync/></project>"))
+      end
+
+      it { is_expected.to eq('') }
+    end
+  end
 end
