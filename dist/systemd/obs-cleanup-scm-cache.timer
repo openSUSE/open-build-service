@@ -1,0 +1,9 @@
+[Unit]
+Description=Hourly OBS source service SCM cache cleanup
+
+[Timer]
+OnCalendar=*-*-* *:33:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target
