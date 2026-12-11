@@ -250,7 +250,7 @@ sub remoteprojid {
 
   # check partition case, all partition projects are already in remoteprojs
   my $remoteprojs = $gctx->{'remoteprojs'};
-  return $remoteprojs->{$projid} if $remoteprojs->{$projid} && $remoteprojs->{$projid}->{'partition'};
+  return $remoteprojs->{$projid} if $remoteprojs->{$projid};
 
   # go up hierarchy until we find a remote project
   my $projpacks = $gctx->{'projpacks'};
