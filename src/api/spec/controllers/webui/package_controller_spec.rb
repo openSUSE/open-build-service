@@ -741,4 +741,31 @@ RSpec.describe Webui::PackageController, :vcr do
       end
     end
   end
+
+  describe 'GET #index' do
+    let(:datatable_params) do
+      {
+        project: source_project.name, draw: 1, start: 0, length: 25,
+        columns: {
+          '0' => { data: 'name', searchable: true, orderable: true, search: { value: '', regex: false } },
+          '1' => { data: 'version', searchable: true, orderable: false, search: { value: '', regex: false } },
+          '2' => { data: 'changed', searchable: false, orderable: true, search: { value: '', regex: false } }
+        },
+        order: { '0' => { column: 0, dir: 'asc' } },
+        search: { value: '', regex: false }
+      }
+    end
+    let(:version) { response.parsed_body['data'].first['version'] }
+
+    before do
+      source_project.update_column(:anitya_distribution_name, 'openSUSE') # rubocop:disable Rails/SkipsModelValidations
+      create(:package_version_local, package: source_package, version: '4.0')
+      create(:package_version_upstream, package: source_package, version: '5.0')
+      Flipper.enable(:package_version_tracking)
+      get :index, params: datatable_params, format: :json
+    end
+
+    it { expect(Capybara.string(version)).to have_text('4.0 (5.0 available)') }
+    it { expect(Capybara.string(version)).to have_link('5.0 available', href: 'https://release-monitoring.org/distro/openSUSE/search/my_package') }
+  end
 end
