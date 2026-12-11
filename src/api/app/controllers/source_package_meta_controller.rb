@@ -48,7 +48,8 @@ class SourcePackageMetaController < SourceController
     else
       create_package
     end
-    render_ok
+    # create_package renders its own error when saving the new package fails
+    render_ok unless performed?
   end
 
   private
@@ -68,6 +69,14 @@ class SourcePackageMetaController < SourceController
     # if its remote prj is a string
     authorize prj, :update?, policy_class: ProjectPolicy
     update_package_from_xml(prj.packages.new(name: @package_name))
+  rescue ActiveRecord::RecordNotSaved => e
+    # Saving the new local package (for example one that so far only exists via
+    # project inheritance) can raise ActiveRecord::RecordNotSaved. Unlike the
+    # existing-package path this is not mapped to a client error and would
+    # otherwise surface as a 500. Treat it as a 400, the same validation error
+    # users get for a non-inherited package (#19529). The authorization check
+    # above raises before anything is saved, so denials keep returning 403.
+    render_error status: 400, errorcode: 'invalid_record', message: e.message
   rescue ActiveRecord::RecordNotUnique
     # A concurrent request created the package first: update it, as if it had existed
     raise unless Package.exists_by_project_and_name(@project_name, @package_name, follow_project_links: false)
