@@ -1402,7 +1402,7 @@ class Package < ApplicationRecord
   end
 
   def convert_to_symsync
-    return unless saved_change_to_attribute?('scmsync', from: nil)
+    return unless scmsync.present? && scmsync_before_last_save.blank?
 
     package_kinds.delete_all
     BackendPackage.where(package_id: id).delete_all
