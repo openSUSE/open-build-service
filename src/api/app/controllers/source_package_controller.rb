@@ -191,8 +191,7 @@ class SourcePackageController < SourceController
   def check_for_scmsynced_package_and_project(project:, package:)
     return unless package.try(:scmsync).present? || project.try(:scmsync).present?
 
-    scmsync_url = project.try(:scmsync)
-    scmsync_url ||= package.try(:scmsync)
+    scmsync_url = project.try(:scmsync).presence || package.try(:scmsync)
 
     raise ScmsyncReadOnly, "Can not change files in SCM bridged packages and projects: #{scmsync_url}"
   end

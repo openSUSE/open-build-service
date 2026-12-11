@@ -885,6 +885,43 @@ RSpec.describe Webui::ProjectController, :vcr do
         it { expect(flash[:warning]).not_to be_nil }
         it { expect(response).to redirect_to(project_show_path(user.home_project)) }
       end
+
+      context 'with the scmsync value of the project' do
+        render_views
+
+        let!(:repository_achitecture_i586) { create(:repository_architecture, repository: repo_for_user, architecture: arch_i586) }
+        let(:fake_buildresult) do
+          <<-XML
+            <resultlist state="073db4412ce71471edaacf7291404276">
+              <result project="home:tom" repository="openSUSE_Tumbleweed" arch="i586" code="published" state="published">
+                <status package="#{package.name}" code="succeeded" />
+              </result>
+            </resultlist>
+          XML
+        end
+
+        before do
+          user.home_project.update!(scmsync: scmsync)
+          allow(Backend::Api::BuildResults::Status).to receive(:result_swiss_knife).and_return(fake_buildresult)
+          post :monitor, params: { project: user.home_project }
+        end
+
+        context 'when it is empty' do
+          let(:scmsync) { '' }
+
+          it 'does not mark the project as scmsync, so the package names are links' do
+            expect(response.body).not_to include('data-scmsync')
+          end
+        end
+
+        context 'when it is a URL' do
+          let(:scmsync) { 'https://src.opensuse.org/pool/home_tom' }
+
+          it 'marks the project as scmsync' do
+            expect(response.body).to include("data-scmsync=\"#{scmsync}\"")
+          end
+        end
+      end
     end
   end
 
