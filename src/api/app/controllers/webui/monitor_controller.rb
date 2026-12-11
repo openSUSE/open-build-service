@@ -81,7 +81,7 @@ class Webui::MonitorController < Webui::WebuiController
   def old; end
 
   def worker
-    @worker_id = params[:worker]
+    @worker_id = params.expect(:worker)
     @worker = Xmlhash.parse(Backend::Api::Worker.capability(@worker_id))
   rescue Backend::NotFoundError
     flash[:error] = "Could not find worker '#{@worker_id}'"

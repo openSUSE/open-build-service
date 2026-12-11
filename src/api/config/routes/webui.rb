@@ -55,7 +55,7 @@ controller 'webui/monitor' do
   get 'monitor/old' => :old
   get 'monitor/update_building' => :update_building
   get 'monitor/events' => :events, as: :monitor_events
-  get 'monitor/worker/:worker' => :worker, as: :monitor_worker, constraints: { worker: %r{[^/]+} }
+  get 'monitor/worker' => :worker, as: :monitor_worker
 end
 
 resources :package, only: [:index], controller: 'webui/package', constraints: cons

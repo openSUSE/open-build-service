@@ -16,6 +16,12 @@ RSpec.describe 'Monitor', :js, :vcr do
     stub_request(:get, "#{CONFIG['source_url']}/build/_workerstatus").and_return(body: xml_response)
   end
 
+  it 'links workers with slash-containing IDs to their capability pages' do
+    visit monitor_path
+
+    expect(page).to have_link('3', href: monitor_worker_path(worker: 'i586:build01/3'))
+  end
+
   it 'does not link hidden workers to broken build logs' do
     visit monitor_path
 
