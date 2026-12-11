@@ -139,6 +139,13 @@
   }
 }
 
+.request-decision-dropdown-menu {
+  width: 550px;
+  max-width: 90vw;
+}
+
+.request-decision-dropdown-close { font-size: 0.65rem; }
+
 @include media-breakpoint-between(xs, md) {
   #filter-desktop {
     &.sticky-top { top: $top-navigation-height; }

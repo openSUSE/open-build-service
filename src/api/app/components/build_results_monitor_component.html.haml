@@ -6,7 +6,8 @@
                                                                        status_names: status_names,
                                                                        filter_url: filter_url,
                                                                        filters: filters,
-                                                                       selected_filters_text: selected_filters_text }
+                                                                       selected_filters_text: selected_filters_text,
+                                                                       actions: actions }
 .accordion#build-results-monitor
   - if filtered_package_names.count > 1
     - filtered_package_names.each do |package_name|
