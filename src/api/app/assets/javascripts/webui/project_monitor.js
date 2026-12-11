@@ -96,10 +96,16 @@ function setupProjectMonitor() {
   });
 
   $('#project-monitor-table').on('draw.dt', function () {
-    initializePopovers('[data-bs-toggle="popover"]');
+    initializePopovers('#project-monitor-table [data-bs-toggle="popover"]', {
+      trigger: 'hover',
+      html: true
+    });
   });
 
-  initializePopovers('[data-bs-toggle="popover"]');
+  initializePopovers('#project-monitor-table [data-bs-toggle="popover"]', {
+    trigger: 'hover',
+    html: true
+  });
 
   $('.monitor-no-filter-link').on('click', { checked: false }, setAllLinks);
 
