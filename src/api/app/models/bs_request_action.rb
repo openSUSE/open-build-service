@@ -393,6 +393,9 @@ class BsRequestAction < ApplicationRecord
     source_project = Project.find_by_name(self.source_project)
     return unless source_project
 
+    # Skip cleanup if a source package was specified but does not exist directly in source_project
+    return if source_package && !source_package_object
+
     if (source_project.packages.one? && ::Configuration.cleanup_empty_projects) || !source_package
 
       # remove source project, if this is the only package and not a user's home project
@@ -404,10 +407,9 @@ class BsRequestAction < ApplicationRecord
       return "/source/#{self.source_project}"
     end
     # just remove one package
-    source_package = source_project.packages.find_by_name!(self.source_package)
-    source_package.commit_opts = { comment: bs_request.description, request: bs_request }
-    source_package.destroy
-    Package.source_path(self.source_project, self.source_package)
+    source_package_object.commit_opts = { comment: bs_request.description, request: bs_request }
+    source_package_object.destroy
+    Package.source_path(self.source_project, source_package)
   end
 
   def create_expand_package(packages, opts = {})

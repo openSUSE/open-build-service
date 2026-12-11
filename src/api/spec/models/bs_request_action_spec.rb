@@ -425,4 +425,49 @@ RSpec.describe BsRequestAction do
       it { expect(bs_request_action.seen_by_users).not_to include(user) }
     end
   end
+
+  describe '#source_cleanup' do
+    let!(:source_project) { create(:project, name: 'home:user:branches:target') }
+    let!(:target_project) { create(:project, name: 'target') }
+    let!(:target_package) { create(:package, project: target_project, name: 'pkg') }
+    let(:bs_request) { build(:bs_request, description: 'test') }
+    let!(:action) do
+      build(:bs_request_action_submit,
+            bs_request: bs_request,
+            source_project: source_project.name,
+            source_package: 'pkg',
+            target_project: target_project.name,
+            target_package: target_package.name,
+            sourceupdate: 'cleanup')
+    end
+
+    context 'when source_package is not directly in source_project (e.g. via project link)' do
+      it 'returns nil without raising an error' do
+        expect(action.source_cleanup).to be_nil
+      end
+
+      # Even if source_project has one other local package and cleanup_empty_projects is enabled,
+      # cleaning up a linked package must not destroy source_project.
+      it 'does not destroy source_project when another local package exists' do
+        create(:package, project: source_project, name: 'other_pkg')
+        allow(Configuration).to receive(:cleanup_empty_projects).and_return(true)
+
+        expect { action.source_cleanup }.not_to change(Project, :count)
+      end
+    end
+
+    context 'when source_package exists directly in source_project' do
+      let!(:local_package) { create(:package, project: source_project, name: 'pkg') }
+
+      before do
+        # Keep another package so source_project itself is not deleted when cleanup_empty_projects is enabled
+        create(:package, project: source_project, name: 'other_pkg')
+      end
+
+      it 'destroys the local package and returns its source path' do
+        expect(action.source_cleanup).to eq("/source/#{source_project.name}/pkg")
+        expect(Package.find_by(id: local_package.id)).to be_nil
+      end
+    end
+  end
 end
