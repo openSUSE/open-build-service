@@ -924,4 +924,23 @@ RSpec.describe Webui::ProjectController, :vcr do
       it { is_expected.to be_falsey }
     end
   end
+
+  describe 'GET #index' do
+    let(:label) { create(:label_template_global) }
+    let!(:project_with_label) { create(:project).tap { |p| create(:label_global, project: p, label_template_global: label) } }
+    let!(:project_without_label) { create(:project) }
+
+    before do
+      Flipper.enable(:labels)
+    end
+
+    context 'with labelIds param' do
+      before do
+        get :index, params: { labelIds: [label.id], format: :json }
+      end
+
+      it { expect(json_response['data'].pluck('name').join).to include(project_with_label.name) }
+      it { expect(json_response['data'].pluck('name').join).not_to include(project_without_label.name) }
+    end
+  end
 end
