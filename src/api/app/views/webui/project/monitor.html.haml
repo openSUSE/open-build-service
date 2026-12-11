@@ -32,7 +32,7 @@
                       = arch
             %tbody{ data: { packagenames: @packagenames,
                             project: @project,
-                            scmsync: @project.scmsync,
+                            scmsync: @project.scmsync.presence,
                             statushash: @statushash.to_json,
                             tableinfo: tableinfo } }
 
