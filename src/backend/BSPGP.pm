@@ -192,6 +192,7 @@ sub pk2keydata {
     $curve = 'ed25519' if $curve eq '2b06010401da470f01';
     $curve = 'nistp256' if $curve eq '2a8648ce3d030107';
     $curve = 'nistp384' if $curve eq '2b81040022';
+    $curve = 'nistp521' if $curve eq '2b81040023';
     $curve = 'ed448' if $curve eq '2b6571';
     $pack = substr($pack, 1 + $clen);
   }
@@ -296,7 +297,8 @@ sub pk2sigdata {
   $d->{'algo'} = 'rsa' if $algo == 1;
   $d->{'algo'} = 'dsa' if $algo == 17;
   $d->{'algo'} = 'ecdsa' if $algo == 19;
-  $d->{'algo'} = 'eddsa' if $algo == 22;
+  $d->{'algo'} = 'eddsa' if $algo == 22 || $algo == 27 || $algo == 28;
+  $d->{'algo'} = 'mldsa+eddsa' if $algo == 30 || $algo == 31;
   $d->{'hash'} = 'md5' if $hash == 1;
   $d->{'hash'} = 'sha1' if $hash == 2;
   $d->{'hash'} = 'sha256' if $hash == 8;

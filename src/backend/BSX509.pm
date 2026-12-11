@@ -56,6 +56,7 @@ our $oid_id_ecdsa_with_sha256	= BSASN1::pack_obj_id(1, 2, 840, 10045, 4, 3, 2);
 our $oid_id_ecdsa_with_sha512	= BSASN1::pack_obj_id(1, 2, 840, 10045, 4, 3, 4);
 our $oid_prime256v1		= BSASN1::pack_obj_id(1, 2, 840, 10045, 3, 1, 7);
 our $oid_secp384r1		= BSASN1::pack_obj_id(1, 3, 132, 0, 34);
+our $oid_secp521r1		= BSASN1::pack_obj_id(1, 3, 132, 0, 35);
 our $oid_rsaencryption		= BSASN1::pack_obj_id(1, 2, 840, 113549, 1, 1, 1);
 our $oid_sha1withrsaencryption	= BSASN1::pack_obj_id(1, 2, 840, 113549, 1, 1, 5);
 our $oid_sha256withrsaencryption	= BSASN1::pack_obj_id(1, 2, 840, 113549, 1, 1, 11);
@@ -328,6 +329,7 @@ sub oid2curve {
   return undef unless $oid;
   return 'prime256v1' if $oid eq $oid_prime256v1;
   return 'secp384r1' if $oid eq $oid_secp384r1;
+  return 'secp521r1' if $oid eq $oid_secp521r1;
   return undef;
 }
 
@@ -336,6 +338,7 @@ sub curve2oid {
   return undef unless $curve;
   return $oid_prime256v1 if $curve eq 'prime256v1';
   return $oid_secp384r1 if $curve eq 'secp384r1';
+  return $oid_secp521r1 if $curve eq 'secp521r1';
   return undef;
 }
 
