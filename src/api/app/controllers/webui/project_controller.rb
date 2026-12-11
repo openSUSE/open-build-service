@@ -466,6 +466,7 @@ class Webui::ProjectController < Webui::WebuiController
 
     @packages = @project.packages.pluck(:name)
     @inherited_packages = @project.expand_all_packages.find_all { |inherited_package| @packages.exclude?(inherited_package[0]) }
+    @inherited_packages_with_versions = @project.inherited_packages_with_versions(@inherited_packages) if Flipper.enabled?(:package_version_tracking, User.session)
     @linking_projects = @project.linked_by_projects.pluck(:name)
 
     reqs = @project.open_requests

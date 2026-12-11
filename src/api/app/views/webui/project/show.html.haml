@@ -62,7 +62,8 @@
         .tab-pane.fade#packages{ role: 'tabpanel', aria: { labelledby: 'packages-tab' } }
           = render partial: 'project_packages', locals: { project: @project, packages: @packages }
         .tab-pane.fade#inherited-packages{ role: 'tabpanel', aria: { labelledby: 'inherited-packages-tab' } }
-          = render partial: 'project_inherited_packages', locals: { project: @project, inherited_packages: @inherited_packages }
+          = render partial: 'project_inherited_packages', locals: { project: @project, inherited_packages: @inherited_packages,
+                                                                    inherited_packages_with_versions: @inherited_packages_with_versions }
   .comments
     .card#comments-list
       %h5.card-header.text-word-break-all

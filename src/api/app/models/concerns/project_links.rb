@@ -102,6 +102,21 @@ module ProjectLinks
     packages.sort_by { |package| package.first.downcase }
   end
 
+  # Takes [:name, :project_name] tuples (as returned by expand_all_packages) and returns a hash
+  # of those tuples => package (with its latest local and upstream versions preloaded),
+  # for packages whose project tracks an Anitya distribution.
+  # Returns nil if none of the projects tracks an Anitya distribution.
+  def inherited_packages_with_versions(inherited_packages)
+    projects = Project.where(name: inherited_packages.map(&:second).uniq)
+                      .where.not(anitya_distribution_name: [nil, ''])
+    return if projects.empty?
+
+    Package.where(project: projects)
+           .select(:id, :name, :project_id, :anitya_ignore)
+           .includes(:project, :latest_local_version, :latest_upstream_version)
+           .index_by { |package| [package.name, package.project.name] }
+  end
+
   # return array of [:name, :package_id] tuples for all products
   # this function is making the products uniq
   def expand_all_products
