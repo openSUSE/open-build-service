@@ -7,3 +7,8 @@
     = link_to('Monitor', monitor_path)
   %li.breadcrumb-item.active{ 'aria-current' => 'page' }
     Detailed
+- when 'worker'
+  %li.breadcrumb-item
+    = link_to('Monitor', monitor_path)
+  %li.breadcrumb-item.active{ 'aria-current' => 'page' }
+    Worker #{@worker_id}
