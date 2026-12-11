@@ -1,4 +1,3 @@
-
 $(function () {
   initializePopovers('[data-bs-toggle="popover"]');
 });
@@ -7,47 +6,60 @@ function initializePopovers(cssSelector, params) {
   var defaultParams = { trigger: 'hover click' };
   var newParams = $.extend({}, defaultParams, params);
 
-  // Remove all popovers as they might be stagnant due to a partial page reload
-  // Dispose existing popover instances before reinitializing
-// Dispose existing popover instances before reinitializing
-var popoverTriggerList = [].slice.call(document.querySelectorAll(cssSelector));
-
-popoverTriggerList.forEach(function (trigger) {
-  var existingPopover = bootstrap.Popover.getInstance(trigger);
-  if (existingPopover) {
-    existingPopover.dispose();
-  }
-});
-
-// Remove all popovers as they might be stagnant due to a partial page reload
-$('div.popover').remove();
+  // Dispose existing instances before reinitializing popovers after a partial page reload.
   var popoverTriggerList = [].slice.call(document.querySelectorAll(cssSelector));
+  popoverTriggerList.forEach(function (trigger) {
+    var existingPopover = bootstrap.Popover.getInstance(trigger);
+    if (existingPopover) {
+      existingPopover.dispose();
+    }
+  });
+
+  // Remove any remaining popover elements from the previous page state.
+  $('div.popover').remove();
   popoverTriggerList.map(function (popoverTriggerEl) {
     var popover = new bootstrap.Popover(popoverTriggerEl, newParams);
 
-    // Apply click-to-pin behaviour only to Project Monitor popovers
-    if (popoverTriggerEl.closest('#project-monitor-table')) {
+    // Apply click-to-pin behaviour only once to Project Monitor popovers.
+    if (
+      popoverTriggerEl.closest('#project-monitor-table') &&
+      !popoverTriggerEl.dataset.projectMonitorPopoverHandlers
+    ) {
       popoverTriggerEl.addEventListener('click', function (e) {
         e.preventDefault();
         e.stopPropagation();
 
+        // Close other pinned popovers before pinning this one.
+        document.querySelectorAll(
+          '#project-monitor-table [data-popover-pinned="true"]'
+        ).forEach(function (el) {
+          if (el !== popoverTriggerEl) {
+            var otherPopover = bootstrap.Popover.getInstance(el);
+            el.dataset.popoverPinned = 'false';
+            if (otherPopover) otherPopover.hide();
+          }
+        });
+
+        var currentPopover = bootstrap.Popover.getInstance(popoverTriggerEl);
         var isPinned = popoverTriggerEl.dataset.popoverPinned === 'true';
 
         if (isPinned) {
           popoverTriggerEl.dataset.popoverPinned = 'false';
-          popover.hide();
+          if (currentPopover) currentPopover.hide();
         } else {
           popoverTriggerEl.dataset.popoverPinned = 'true';
-          popover.show();
+          if (currentPopover) currentPopover.show();
         }
       });
 
-      // Prevent Bootstrap from hiding a pinned popover
+      // Prevent Bootstrap from hiding a pinned popover.
       popoverTriggerEl.addEventListener('hide.bs.popover', function (e) {
         if (popoverTriggerEl.dataset.popoverPinned === 'true') {
           e.preventDefault();
         }
       });
+
+      popoverTriggerEl.dataset.projectMonitorPopoverHandlers = 'true';
     }
 
     return popover;
