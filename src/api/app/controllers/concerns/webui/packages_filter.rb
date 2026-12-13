@@ -26,12 +26,11 @@ module Webui::PackagesFilter
       # compared against an Integer. unscope(:group) keeps this an Integer count.
       if packages.unscope(:group).limit(TEXT_SEARCH_MAX_RESULTS + 1).count > TEXT_SEARCH_MAX_RESULTS
         flash.now[:error] = 'Your text search pattern matches too many results. Please, try again with a more restrictive search pattern.'
-        packages = Package.none
-
-        return
+        return Package.none
       end
 
-      search_for_ids_options[:with] = { package_id: packages.pluck(:id) }
+      # The package index has no package_id attribute, the package id is indexed as sphinx_internal_id
+      search_for_ids_options[:with] = { sphinx_internal_id: packages.pluck(:id) }
     end
 
     packages.where(id: Package.search_for_ids(filter_search_text, search_for_ids_options))
