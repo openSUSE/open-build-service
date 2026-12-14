@@ -76,6 +76,8 @@ our $oid_ed448			= BSASN1::pack_obj_id(1, 3, 101, 113);
 our $oid_mldsa65		= BSASN1::pack_obj_id(2, 16, 840, 1, 101, 3, 4, 3, 18);
 our $oid_mldsa87		= BSASN1::pack_obj_id(2, 16, 840, 1, 101, 3, 4, 3, 19);
 our $oid_pkcs9_extension_request	= BSASN1::pack_obj_id(1, 2, 840, 113549, 1, 9, 14);
+our $oid_mldsa65_ed25519_sha512 = BSASN1::pack_obj_id(1, 3, 6, 1, 5, 5, 7, 6, 48);
+our $oid_mldsa87_ed448_shake256 = BSASN1::pack_obj_id(1, 3, 6, 1, 5, 5, 7, 6, 51);
 
 # certificate keyusage bits
 our $key_usage_digital_signature	= 0;
@@ -237,6 +239,8 @@ sub pack_sigalgo {
     $oid = $oid_id_ecdsa_with_sha1 if $algo eq 'ecdsa' && $hash eq 'sha1';
     $oid = $oid_id_ecdsa_with_sha256 if $algo eq 'ecdsa' && $hash eq 'sha256';
     $oid = $oid_id_ecdsa_with_sha512 if $algo eq 'ecdsa' && $hash eq 'sha512';
+    $oid = $oid_mldsa65_ed25519_sha512 if $algo eq 'mldsa65+ed25519' && $hash eq 'sha512';
+    $oid = $oid_mldsa87_ed448_shake256 if $algo eq 'mldsa87+ed448' && $hash eq 'shake256-64';
     die("unknown algo/hash combination: $algo/$hash\n") unless $oid;
   } else {
     $oid = $oid_rsaencryption if $algo eq 'rsa';
@@ -271,6 +275,8 @@ sub unpack_sigalgo {
   return 'ecdsa', 'sha512', $params if $oid eq $oid_id_ecdsa_with_sha512;
   return 'mldsa65', undef, $params if $oid eq $oid_mldsa65;
   return 'mldsa87', undef, $params if $oid eq $oid_mldsa87;
+  return 'mldsa65+ed25519', 'sha512' if $oid eq $oid_mldsa65_ed25519_sha512;
+  return 'mldsa87+ed448', 'shake256-64' if $oid eq $oid_mldsa87_ed448_shake256;
   return oid2str($oid), undef, $params;
 }
 
