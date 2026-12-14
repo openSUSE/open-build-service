@@ -36,7 +36,14 @@ class Webui::PackageController < Webui::WebuiController
   after_action :verify_authorized, only: %i[new create remove]
 
   def index
-    render json: PackageDatatable.new(params, view_context: view_context, project: @project)
+    packages = @project.packages
+
+    if Flipper.enabled?(:labels, User.session) && params[:labelIds].present?
+      labeled_packages = @project.packages.joins(:labels).where(labels: { label_template_id: params[:labelIds] })
+      packages = packages.where(id: labeled_packages)
+    end
+
+    render json: PackageDatatable.new(params, view_context: view_context, project: @project, packages: packages)
   end
 
   def show
