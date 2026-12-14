@@ -768,4 +768,24 @@ RSpec.describe Webui::PackageController, :vcr do
     it { expect(Capybara.string(version)).to have_text('4.0 (5.0 available)') }
     it { expect(Capybara.string(version)).to have_link('5.0 available', href: 'https://release-monitoring.org/distro/openSUSE/search/my_package') }
   end
+
+  describe 'label filtering' do
+    let(:project) { create(:project) }
+    let(:label_template) { create(:label_template, project: project) }
+    let!(:package_with_label) { create(:package, project: project).tap { |p| create(:label, labelable: p, label_template: label_template) } }
+    let!(:package_without_label) { create(:package, project: project) }
+
+    before do
+      Flipper.enable(:labels)
+    end
+
+    context 'with labelIds param' do
+      before do
+        get :index, params: { project: project.name, labelIds: [label_template.id], format: :json }
+      end
+
+      it { expect(response.parsed_body['data'].pluck('name').join).to include(package_with_label.name) }
+      it { expect(response.parsed_body['data'].pluck('name').join).not_to include(package_without_label.name) }
+    end
+  end
 end
