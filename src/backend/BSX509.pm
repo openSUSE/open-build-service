@@ -56,6 +56,7 @@ our $oid_id_ecdsa_with_sha256	= BSASN1::pack_obj_id(1, 2, 840, 10045, 4, 3, 2);
 our $oid_id_ecdsa_with_sha512	= BSASN1::pack_obj_id(1, 2, 840, 10045, 4, 3, 4);
 our $oid_prime256v1		= BSASN1::pack_obj_id(1, 2, 840, 10045, 3, 1, 7);
 our $oid_secp384r1		= BSASN1::pack_obj_id(1, 3, 132, 0, 34);
+our $oid_secp521r1		= BSASN1::pack_obj_id(1, 3, 132, 0, 35);
 our $oid_rsaencryption		= BSASN1::pack_obj_id(1, 2, 840, 113549, 1, 1, 1);
 our $oid_sha1withrsaencryption	= BSASN1::pack_obj_id(1, 2, 840, 113549, 1, 1, 5);
 our $oid_sha256withrsaencryption	= BSASN1::pack_obj_id(1, 2, 840, 113549, 1, 1, 11);
@@ -75,6 +76,8 @@ our $oid_ed448			= BSASN1::pack_obj_id(1, 3, 101, 113);
 our $oid_mldsa65		= BSASN1::pack_obj_id(2, 16, 840, 1, 101, 3, 4, 3, 18);
 our $oid_mldsa87		= BSASN1::pack_obj_id(2, 16, 840, 1, 101, 3, 4, 3, 19);
 our $oid_pkcs9_extension_request	= BSASN1::pack_obj_id(1, 2, 840, 113549, 1, 9, 14);
+our $oid_mldsa65_ed25519_sha512 = BSASN1::pack_obj_id(1, 3, 6, 1, 5, 5, 7, 6, 48);
+our $oid_mldsa87_ed448_shake256 = BSASN1::pack_obj_id(1, 3, 6, 1, 5, 5, 7, 6, 51);
 
 # certificate keyusage bits
 our $key_usage_digital_signature	= 0;
@@ -236,6 +239,8 @@ sub pack_sigalgo {
     $oid = $oid_id_ecdsa_with_sha1 if $algo eq 'ecdsa' && $hash eq 'sha1';
     $oid = $oid_id_ecdsa_with_sha256 if $algo eq 'ecdsa' && $hash eq 'sha256';
     $oid = $oid_id_ecdsa_with_sha512 if $algo eq 'ecdsa' && $hash eq 'sha512';
+    $oid = $oid_mldsa65_ed25519_sha512 if $algo eq 'mldsa65+ed25519' && $hash eq 'sha512';
+    $oid = $oid_mldsa87_ed448_shake256 if $algo eq 'mldsa87+ed448' && $hash eq 'shake256-64';
     die("unknown algo/hash combination: $algo/$hash\n") unless $oid;
   } else {
     $oid = $oid_rsaencryption if $algo eq 'rsa';
@@ -245,6 +250,8 @@ sub pack_sigalgo {
     $oid = $oid_ed448 if $algo eq 'ed448';
     $oid = $oid_mldsa65 if $algo eq 'mldsa65';
     $oid = $oid_mldsa87 if $algo eq 'mldsa87';
+    $oid = $oid_mldsa65_ed25519_sha512 if $algo eq 'mldsa65+ed25519';
+    $oid = $oid_mldsa87_ed448_shake256 if $algo eq 'mldsa87+ed448';
     $oid = BSASN1::pack_obj_id(split(/\./, $algo)) if !$oid && $algo =~ /^\d+\.\d+(?:\.\d+)+$/;
     die("unknown algo: $algo\n") unless $oid;
   }
@@ -270,6 +277,8 @@ sub unpack_sigalgo {
   return 'ecdsa', 'sha512', $params if $oid eq $oid_id_ecdsa_with_sha512;
   return 'mldsa65', undef, $params if $oid eq $oid_mldsa65;
   return 'mldsa87', undef, $params if $oid eq $oid_mldsa87;
+  return 'mldsa65+ed25519', 'sha512' if $oid eq $oid_mldsa65_ed25519_sha512;
+  return 'mldsa87+ed448', 'shake256-64' if $oid eq $oid_mldsa87_ed448_shake256;
   return oid2str($oid), undef, $params;
 }
 
@@ -328,6 +337,7 @@ sub oid2curve {
   return undef unless $oid;
   return 'prime256v1' if $oid eq $oid_prime256v1;
   return 'secp384r1' if $oid eq $oid_secp384r1;
+  return 'secp521r1' if $oid eq $oid_secp521r1;
   return undef;
 }
 
@@ -336,6 +346,7 @@ sub curve2oid {
   return undef unless $curve;
   return $oid_prime256v1 if $curve eq 'prime256v1';
   return $oid_secp384r1 if $curve eq 'secp384r1';
+  return $oid_secp521r1 if $curve eq 'secp521r1';
   return undef;
 }
 
@@ -371,6 +382,14 @@ sub pubkey2keydata {
   } elsif ($algo eq 'mldsa65' || $algo eq 'mldsa87') {
     $res->{'keysize'} = length($bits) * 8;
     $res->{'keydata'} = $bits;
+  } elsif ($algo eq 'mldsa65+ed25519' && length($bits) == 1952 + 32) {
+    $res->{'keysize'} = length($bits) * 8;
+    $res->{'keydata'} = substr($bits, 0, 1952);
+    $res->{'point'} = substr($bits, 1952);
+  } elsif ($algo eq 'mldsa87+ed448' && length($bits) == 2592 + 57) {
+    $res->{'keysize'} = length($bits) * 8;
+    $res->{'keydata'} = substr($bits, 0, 2592);
+    $res->{'point'} = substr($bits, 2592);
   }
   $res->{'mpis'} = \@mpis if @mpis;
   $res->{'keysize'} = ($nbits + 31) & ~31 if $nbits;
@@ -397,6 +416,8 @@ sub keydata2pubkey {
     $bits = $keydata->{'point'};
   } elsif ($algo eq 'mldsa65' || $algo eq 'mldsa87') {
     $bits = $keydata->{'keydata'};
+  } elsif ($algo eq 'mldsa65+ed25519' || $algo eq 'mldsa87+ed448') {
+    $bits = $keydata->{'keydata'} . $keydata->{'point'};
   } else {
     die("unsupported pubkey algo $algo\n");
   }
