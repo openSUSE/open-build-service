@@ -698,4 +698,23 @@ RSpec.describe BsRequest do
       end
     end
   end
+
+  describe '#staged_package' do
+    let(:staging_project) { create(:project, name: 'target_project:Staging:A') }
+
+    it { expect(submit_request.staged_package(staging_project)).to be_nil }
+
+    context 'with the package in the staging project' do
+      let!(:staged_package) { create(:package, name: target_package.name, project: staging_project) }
+
+      it { expect(submit_request.staged_package(staging_project)).to eq(staged_package) }
+
+      it 'returns nothing for a request with more actions' do
+        submit_request.bs_request_actions << create(:bs_request_action_submit, bs_request: submit_request,
+                                                                               source_project: source_project.name, source_package: source_package.name,
+                                                                               target_project: target_project.name, target_package: 'other_package')
+        expect(submit_request.staged_package(staging_project)).to be_nil
+      end
+    end
+  end
 end

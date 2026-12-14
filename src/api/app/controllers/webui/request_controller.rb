@@ -492,9 +492,11 @@ class Webui::RequestController < Webui::WebuiController
     return nil unless (staging_review = request.reviews.staging(target_project).last)
 
     if staging_review.for_project?
+      staged_package = request.staged_package(staging_review.project)
       staging_project = {
         name: staging_review.project.name[(target_project.name.length + 1)..],
-        url: staging_workflow_staging_project_path(target_project.name, staging_review.project.name)
+        url: staging_workflow_staging_project_path(target_project.name, staging_review.project.name),
+        package: staged_package && { name: staged_package.name, url: package_show_path(staging_review.project, staged_package) }
       }
     end
 
