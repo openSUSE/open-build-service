@@ -1,4 +1,4 @@
-/* exported initializeDataTable, initializeRemoteDatatable, labelFiltering */
+/* exported initializeDataTable, initializeRemoteDatatable, labelFiltering, multiLabelFiltering */
 
 //= require datatables/jquery.dataTables
 //= require datatables/dataTables.bootstrap5
@@ -73,4 +73,46 @@ function labelFiltering(tableId) {
   });
   if (labelColumn.search() !== '')
     labelColumn.search('').draw();
+}
+
+// Multi-select label filter: several labels can be checked at once and the
+// matching projects (OR semantics) are filtered server-side via the labelIds
+// param. Selected labels are shown as badges on the dropdown toggle.
+function multiLabelFiltering(tableId) {
+  var table = $(tableId).DataTable();
+  var labelFilter = $('#label-filter');
+  var labelClear = $('#label-clear');
+
+  function refreshLabelFilter() {
+    var checked = $('.label-filter-checkbox:checked');
+    labelFilter.empty();
+    checked.each(function() {
+      $('<span>').addClass(['badge', 'me-1', `label-${this.dataset.labelId}`])
+                 .text(this.dataset.label)
+                 .appendTo(labelFilter);
+    });
+    labelFilter.toggleClass('d-none', checked.length === 0);
+    labelClear.toggleClass('d-none', checked.length === 0);
+  }
+
+  $('.obs-dataTable').parent().on('change', '.label-filter-checkbox', function() {
+    refreshLabelFilter();
+    table.draw();
+  });
+
+  // Clicking a label badge inside a table row toggles its checkbox in the filter.
+  $('.obs-dataTable').parent().on('click', '.label-filter', function(e) {
+    e.preventDefault();
+    var checkbox = $('#label-checkbox-' + this.dataset.labelId);
+    checkbox.prop('checked', !checkbox.prop('checked'));
+    refreshLabelFilter();
+    table.draw();
+  });
+
+  $('.obs-dataTable').parent().on('click', '#label-clear-btn', function(e) {
+    e.preventDefault();
+    $('.label-filter-checkbox').prop('checked', false);
+    refreshLabelFilter();
+    table.draw();
+  });
 }

@@ -44,6 +44,8 @@ class Webui::ProjectController < Webui::WebuiController
       @label_global_templates = @projects.flat_map do |project|
         project.label_globals.map(&:label_template_global)
       end.compact.uniq
+
+      @projects = @projects.where(label_template_globals: { id: params[:labelIds] }) if params[:labelIds].present?
     end
 
     respond_to do |format|
