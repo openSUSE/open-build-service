@@ -250,6 +250,8 @@ sub pack_sigalgo {
     $oid = $oid_ed448 if $algo eq 'ed448';
     $oid = $oid_mldsa65 if $algo eq 'mldsa65';
     $oid = $oid_mldsa87 if $algo eq 'mldsa87';
+    $oid = $oid_mldsa65_ed25519_sha512 if $algo eq 'mldsa65+ed25519';
+    $oid = $oid_mldsa87_ed448_shake256 if $algo eq 'mldsa87+ed448';
     $oid = BSASN1::pack_obj_id(split(/\./, $algo)) if !$oid && $algo =~ /^\d+\.\d+(?:\.\d+)+$/;
     die("unknown algo: $algo\n") unless $oid;
   }
@@ -380,6 +382,14 @@ sub pubkey2keydata {
   } elsif ($algo eq 'mldsa65' || $algo eq 'mldsa87') {
     $res->{'keysize'} = length($bits) * 8;
     $res->{'keydata'} = $bits;
+  } elsif ($algo eq 'mldsa65+ed25519' && length($bits) == 1952 + 32) {
+    $res->{'keysize'} = length($bits) * 8;
+    $res->{'keydata'} = substr($bits, 0, 1952);
+    $res->{'point'} = substr($bits, 1952);
+  } elsif ($algo eq 'mldsa87+ed448' && length($bits) == 2592 + 57) {
+    $res->{'keysize'} = length($bits) * 8;
+    $res->{'keydata'} = substr($bits, 0, 2592);
+    $res->{'point'} = substr($bits, 2592);
   }
   $res->{'mpis'} = \@mpis if @mpis;
   $res->{'keysize'} = ($nbits + 31) & ~31 if $nbits;
@@ -406,6 +416,8 @@ sub keydata2pubkey {
     $bits = $keydata->{'point'};
   } elsif ($algo eq 'mldsa65' || $algo eq 'mldsa87') {
     $bits = $keydata->{'keydata'};
+  } elsif ($algo eq 'mldsa65+ed25519' || $algo eq 'mldsa87+ed448') {
+    $bits = $keydata->{'keydata'} . $keydata->{'point'};
   } else {
     die("unsupported pubkey algo $algo\n");
   }
