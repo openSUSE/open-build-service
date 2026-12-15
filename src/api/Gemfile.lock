@@ -217,7 +217,7 @@ GEM
       base64
       httparty (~> 0.20)
       terminal-table (>= 1.5.1)
-    globalid (1.4.0)
+    globalid (1.5.0)
       activesupport (>= 6.1)
     haml (7.5.2)
       prism (>= 1.1.0)
