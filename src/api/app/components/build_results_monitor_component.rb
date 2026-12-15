@@ -1,6 +1,8 @@
 class BuildResultsMonitorComponent < ApplicationComponent
   FILTERS = { package: 'Package', repo: 'Repository', arch: 'Architecture', status: 'Status' }.freeze
 
+  renders_one :actions
+
   attr_reader :raw_data, :filter_url, :filters
 
   def initialize(raw_data:, filter_url:, filters:)
