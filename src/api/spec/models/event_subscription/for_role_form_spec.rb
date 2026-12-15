@@ -21,6 +21,7 @@ RSpec.describe EventSubscription::ForRoleForm do
 
       context 'with channel instant_email' do
         it_behaves_like 'a channel with subscription', 'instant_email'
+
         it { expect(subscription).to be_instant_email }
         it { expect(subscription).not_to be_new_record }
         it { expect(subscription).to eq(user_subscription2) }
@@ -32,6 +33,7 @@ RSpec.describe EventSubscription::ForRoleForm do
         let(:subscription) { channel.subscription }
 
         it_behaves_like 'a channel with subscription', 'web'
+
         it { expect(subscription).to be_web }
         it { expect(subscription).not_to be_new_record }
         it { expect(subscription).to eq(user_subscription3) }
@@ -43,6 +45,7 @@ RSpec.describe EventSubscription::ForRoleForm do
         let(:subscription) { channel.subscription }
 
         it_behaves_like 'a channel with subscription', 'rss'
+
         it { expect(subscription).to be_new_record }
         it { expect(subscription).to be_rss }
         it { expect(subscription).not_to be_enabled }
@@ -54,6 +57,7 @@ RSpec.describe EventSubscription::ForRoleForm do
       let(:event_class) { Event::CommentForRequest }
 
       it_behaves_like 'a channel with subscription', 'instant_email'
+
       it { expect(subscription).to eq(default_subscription3) }
     end
 
@@ -62,6 +66,7 @@ RSpec.describe EventSubscription::ForRoleForm do
       let(:event_class) { Event::CommentForPackage }
 
       it_behaves_like 'a channel with subscription', 'instant_email'
+
       it { expect(subscription).to be_new_record }
       it { expect(subscription).to be_instant_email }
       it { expect(subscription).not_to be_enabled }
