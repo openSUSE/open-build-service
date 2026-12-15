@@ -25,11 +25,11 @@ RSpec.feature 'Admin user configuration page', type: :feature, js: true do
   scenario 'delete user' do
     within(find('td', text: /#{user.realname}/).ancestor('tr')) do
       expect(page).to have_css('td', text: 'confirmed')
-      page.find('a[data-method=delete]').click
-      # Accept the confirmation dialog
-      page.driver.browser.switch_to.alert.accept
-      expect(page).to have_css('td', text: 'deleted')
+      accept_alert do
+        page.find('a[data-method=delete]').click
+      end
     end
+    expect(page).to have_text("Marked user '#{user.login}' as deleted.")
   end
 
   scenario 'create user' do
