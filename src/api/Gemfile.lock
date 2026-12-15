@@ -88,8 +88,9 @@ GEM
       public_suffix (>= 2.0.2, < 8.0)
     airbrake (13.0.5)
       airbrake-ruby (~> 6.0)
-    airbrake-ruby (6.2.2)
-      rbtree3 (~> 0.6)
+    airbrake-ruby (6.3.0)
+      base64
+      logger
     ajax-datatables-rails (1.5.0)
       rails (>= 6.0)
       zeitwerk
@@ -439,7 +440,6 @@ GEM
       prism (>= 1.6.0)
       tsort
     rbtree (0.4.7)
-    rbtree3 (0.7.1)
     rdoc (8.1.0)
       erb
       prism (>= 1.6.0)
