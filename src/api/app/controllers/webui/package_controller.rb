@@ -204,8 +204,8 @@ class Webui::PackageController < Webui::WebuiController
     @last_rev = @package.dir_hash['rev']
     @linkinfo = @package.linkinfo
     if params[:oproject]
-      @oproject = ::Project.find_by_name(params[:oproject])
-      @opackage = @oproject.find_package(params[:opackage]) if @oproject && params[:opackage]
+      @oproject = ::Project.get_by_name(params[:oproject])
+      @opackage = Package.get_by_project_and_name(params[:oproject], params[:opackage] || @package.name)
     end
 
     @last_req = find_last_req
@@ -231,7 +231,7 @@ class Webui::PackageController < Webui::WebuiController
 
     # FIXME: moved from the old view, needs refactoring
     @submit_url_opts = {}
-    if @oproject && @opackage && !@oproject.find_attribute('OBS', 'RejectRequests') && !@opackage.find_attribute('OBS', 'RejectRequests')
+    if @opackage&.accepts_requests?
       @submit_message = "Submit to #{@oproject.name}/#{@opackage.name}"
       @submit_url_opts[:target_project] = @oproject.name
       @submit_url_opts[:targetpackage] = @opackage.name
