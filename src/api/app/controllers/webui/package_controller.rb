@@ -201,6 +201,8 @@ class Webui::PackageController < Webui::WebuiController
   end
 
   def rdiff
+    params.require(:oproject) if params[:opackage]
+
     @last_rev = @package.dir_hash['rev']
     @linkinfo = @package.linkinfo
     if params[:oproject]
