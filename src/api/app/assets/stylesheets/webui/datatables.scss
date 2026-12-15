@@ -2,10 +2,6 @@
 @import 'datatables/extensions/Responsive/responsive.bootstrap5';
 @import 'datatables/extensions/FixedColumns/fixedColumns.bootstrap5';
 
-table.table-fixed {
-  table-layout: fixed
-}
-
 // TODO: Delete when bug is fixed: https://github.com/mkhairi/jquery-datatables/issues/17
 table.dataTable.table-sm {
   min-width: 100%;
