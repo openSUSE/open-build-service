@@ -1339,6 +1339,13 @@ class Package < ApplicationRecord
     base.where(id: review_ids).or(base.where(id: action_ids)).distinct
   end
 
+  def accepts_requests?
+    return false if find_attribute('OBS', 'RejectRequests')
+    return false if project.find_attribute('OBS', 'RejectRequests')
+
+    true
+  end
+
   private
 
   def extract_kiwi_element(element)

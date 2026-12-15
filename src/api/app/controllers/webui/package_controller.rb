@@ -231,7 +231,7 @@ class Webui::PackageController < Webui::WebuiController
 
     # FIXME: moved from the old view, needs refactoring
     @submit_url_opts = {}
-    if @oproject && @opackage && !@oproject.find_attribute('OBS', 'RejectRequests') && !@opackage.find_attribute('OBS', 'RejectRequests')
+    if @opackage&.accepts_requests?
       @submit_message = "Submit to #{@oproject.name}/#{@opackage.name}"
       @submit_url_opts[:target_project] = @oproject.name
       @submit_url_opts[:targetpackage] = @opackage.name
