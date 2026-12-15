@@ -323,9 +323,9 @@ class Package < ApplicationRecord
   end
 
   def check_source_access!
-    return if check_source_access?
+    return true if check_source_access?
 
-    raise ReadSourceAccessError, "#{project.name}/#{name}"
+    raise ReadSourceAccessError, "Source Access not allowed: #{project.name}/#{name}"
   end
 
   def locked?

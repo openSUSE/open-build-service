@@ -467,13 +467,13 @@ class SourcePackageCommandController < SourceController
   end
 
   def set_origin_package
-    return nil unless params[:opackage]
+    return unless params[:oproject]
 
-    params.require(:oproject)
+    origin_package_name = params[:opackage] || params[:package]
 
-    raise InvalidPackageNameError, "invalid package name '#{params[:opackage]}'" unless Package.valid_name?(params[:opackage])
     raise InvalidProjectNameError, "invalid project name '#{params[:oproject]}'" unless Project.valid_name?(params[:oproject])
+    raise InvalidPackageNameError, "invalid package name '#{origin_package_name}'" unless Package.valid_name?(origin_package_name)
 
-    @origin_package = Package.get_by_project_and_name(params[:oproject], params[:opackage], follow_special_names: true)
+    @origin_package = Package.get_by_project_and_name(params[:oproject], origin_package_name, follow_special_names: true)
   end
 end
