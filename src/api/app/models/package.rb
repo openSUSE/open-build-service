@@ -305,13 +305,13 @@ class Package < ApplicationRecord
   end
 
   def check_source_access!
-    return if check_source_access?
+    return true if check_source_access?
     # TODO: Use pundit for authorization instead
     unless User.session
       raise Authenticator::AnonymousUser, 'Anonymous user is not allowed here - please login'
     end
 
-    raise ReadSourceAccessError, "#{project.name}/#{name}"
+    raise ReadSourceAccessError, "Source Access not allowed: #{project.name}/#{name}"
   end
 
   def is_locked?

@@ -460,9 +460,11 @@ class Webui::PackageController < Webui::WebuiController
   def rdiff
     @last_rev = @package.dir_hash['rev']
     @linkinfo = @package.linkinfo
+
+    params.require(:oproject) if params[:opackage]
     if params[:oproject]
-      @oproject = ::Project.find_by_name(params[:oproject])
-      @opackage = @oproject.find_package(params[:opackage]) if @oproject && params[:opackage]
+      @oproject = ::Project.get_by_name(params[:oproject])
+      @opackage = Package.get_by_project_and_name(params[:oproject], params[:opackage] || @package.name)
     end
 
     @last_req = find_last_req
