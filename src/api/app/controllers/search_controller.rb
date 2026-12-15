@@ -110,7 +110,11 @@ class SearchController < ApplicationController
         return pkgs
       end
 
-      [Package.get_by_project_and_name(params[:project], params[:package])]
+      package = Package.get_by_project_and_name(params[:project], params[:package], follow_project_scmsync_links: true)
+      # Packages of projects on a remote instance can't be looked up
+      raise Package::UnknownObjectError, "Package not found: #{params[:project]}/#{params[:package]}" unless package
+
+      [package]
     else
       [Project.get_by_name(params[:project])]
     end
