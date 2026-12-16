@@ -178,6 +178,20 @@ class BsRequestActionSubmit < BsRequestAction
     backend_package&.[]('linkinfo')&.[]('xsrcmd5') || backend_package&.[]('srcmd5')
   end
 
+  # Get the current local version of the source package if anitya distribution is enabled
+  def source_package_latest_local_version
+    return if source_project_object&.anitya_distribution_name.blank?
+
+    source_package_object.latest_local_version&.version
+  end
+
+  # Get the current local version of the target package if anitya distribution is enabled
+  def target_package_latest_local_version
+    return if target_project_object&.anitya_distribution_name.blank?
+
+    target_package_object.latest_local_version&.version
+  end
+
   #### Alias of methods
 end
 

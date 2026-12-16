@@ -94,4 +94,37 @@ RSpec.describe Notification do
       end
     end
   end
+
+  describe 'NotificationBsRequest source and target versions' do
+    let(:user) { create(:confirmed_user, login: 'subscriber') }
+    let(:target_project) { create(:project, name: 'target_project') }
+    let(:source_project) { create(:project, :as_submission_source, name: 'source_project') }
+    let(:target_package) { create(:package, name: 'target_package', project: target_project) }
+    let(:source_package) { create(:package, name: 'source_package', project: source_project) }
+    let(:submit_request) do
+      create(:bs_request_with_submit_action,
+             target_package: target_package,
+             source_package: source_package)
+    end
+    let(:notification) { create(:notification_for_request, notifiable: submit_request, subscriber: user) }
+
+    before do
+      User.session = user
+      Flipper.enable(:package_version_tracking)
+      source_project.update_column(:anitya_distribution_name, 'openSUSE') # rubocop:disable Rails/SkipsModelValidations
+      target_project.update_column(:anitya_distribution_name, 'openSUSE') # rubocop:disable Rails/SkipsModelValidations
+      create(:package_version_local, version: '1.0.0', package: source_package)
+      create(:package_version_local, version: '2.5.1', package: target_package)
+    end
+
+    after do
+      User.session = nil
+      Flipper.disable(:package_version_tracking)
+    end
+
+    it 'includes the version in request_source and request_target' do
+      expect(notification.request_source).to eq("#{source_project.name} / #{source_package.name} (1.0.0)")
+      expect(notification.request_target).to eq("#{target_project.name} / #{target_package.name} (2.5.1)")
+    end
+  end
 end

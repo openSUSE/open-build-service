@@ -33,8 +33,9 @@ class BsRequestSummaryDescriptionComponent < ApplicationComponent
                   "#{'project'.pluralize(source_projects.count)} #{to_sentence(source_projects)}"
                 end
 
+    source_version = actions.first.try(:source_package_latest_local_version) if actions.length == 1
     # rubocop:disable-next ViewComponent/AvoidGlobalState
-    container << " (#{bs_request.source_package_latest_local_version})" if Flipper.enabled?(:package_version_tracking, User.session) && @bs_request.source_package_latest_local_version
+    container << " (#{source_version})" if Flipper.enabled?(:package_version_tracking, User.session) && source_version
 
     return tag.span(sanitize(container)) if packages_count <= 3
 
@@ -52,8 +53,9 @@ class BsRequestSummaryDescriptionComponent < ApplicationComponent
                   "#{'project'.pluralize(target_projects.count)} #{to_sentence(target_projects)}"
                 end
 
+    target_version = actions.first.try(:target_package_latest_local_version) if actions.length == 1
     # rubocop:disable-next ViewComponent/AvoidGlobalState
-    container << " (#{bs_request.target_package_latest_local_version})" if Flipper.enabled?(:package_version_tracking, User.session) && @bs_request.target_package_latest_local_version
+    container << " (#{target_version})" if Flipper.enabled?(:package_version_tracking, User.session) && target_version
 
     return tag.span(sanitize(container)) if actions.filter_map { |a| [a.target_project, a.target_package] }.uniq.count <= 1
 
