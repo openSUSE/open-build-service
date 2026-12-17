@@ -13,7 +13,7 @@ module NotificationRequest
     return '' if size_of_bs_request_actions > 1
 
     text = [first_bs_request_action.source_project, first_bs_request_action.source_package].compact.join(' / ')
-    text << version_suffix(bs_request.source_package_latest_local_version)
+    text << version_suffix(first_bs_request_action.try(:source_package_latest_local_version))
     text
   end
 
@@ -21,7 +21,7 @@ module NotificationRequest
     return first_bs_request_action.target_project if size_of_bs_request_actions > 1
 
     text = [first_bs_request_action.target_project, first_bs_request_action.target_package].compact.join(' / ')
-    text << version_suffix(bs_request.target_package_latest_local_version)
+    text << version_suffix(first_bs_request_action.try(:target_package_latest_local_version))
     text
   end
 
