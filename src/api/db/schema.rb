@@ -1005,6 +1005,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_29_125148) do
     t.string "title"
     t.datetime "updated_at"
     t.string "url"
+    t.boolean "anitya_prerelease", default: false, null: false
     t.index ["comments_count"], name: "index_projects_on_comments_count"
     t.index ["develproject_id"], name: "devel_project_id_index"
     t.index ["name"], name: "projects_name_index", unique: true

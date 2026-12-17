@@ -63,6 +63,9 @@ function initializeProjectDatatableLabelBeta() {
         "data": function (d) {
           d.all = $("#projects-datatable").data("all");
           d.vendors = $("#projects-datatable").data("vendors");
+          d.labelIds = $('.label-filter-checkbox:checked').map(function() {
+            return this.dataset.labelId;
+          }).get();
         }
       }, "responsive" : true,
       "columns": [

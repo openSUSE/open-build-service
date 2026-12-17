@@ -147,6 +147,7 @@ sub check {
 
   my $ptype = 'local';
   $ptype = 'binary' if ($proj->{'kind'} || '') eq 'maintenance_incident';
+  $ptype = 'binary' if $ctx->{'conf'}->{'buildflags:patchinfo-type-synced'};
 
   my $broken;
   # find packages

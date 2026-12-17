@@ -78,7 +78,9 @@ class SourceProjectController < SourceController
   end
 
   def render_project_versions
+    @include_labels = Flipper.enabled?(:package_version_tracking, User.session) && Flipper.enabled?(:labels, User.session)
     @packages = @project.packages.includes(:latest_local_version, :latest_upstream_version).select(:id, :name)
+    @packages = @packages.includes(labels: :label_template) if @include_labels
     render partial: 'source/project_versions', formats: [:xml]
   end
 

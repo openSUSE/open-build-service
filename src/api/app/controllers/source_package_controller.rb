@@ -158,6 +158,7 @@ class SourcePackageController < SourceController
   def show_package_versions
     raise NoLocalPackage, 'Versions can only be shown for local packages' unless @tpkg
 
+    @labels = @tpkg.labels.includes(:label_template) if Flipper.enabled?(:package_version_tracking, User.session) && Flipper.enabled?(:labels, User.session)
     render partial: 'package_versions', formats: [:xml]
   end
 
