@@ -23,6 +23,10 @@ module WorkflowRunPayload
     github_closed_merged_pull_request? || gitlab_closed_merged_pull_request? || gitea_closed_merged_pull_request?
   end
 
+  def closed_pull_request?
+    github_closed_pull_request? || gitlab_closed_merge_request? || gitea_closed_pull_request?
+  end
+
   def reopened_pull_request?
     github_reopened_pull_request? || gitlab_reopened_pull_request? || gitea_reopened_pull_request?
   end

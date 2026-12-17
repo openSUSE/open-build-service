@@ -100,4 +100,8 @@ module WorkflowRunGithubPayload
   def github_unlabeled_pull_request?
     github_pull_request? && hook_action == 'unlabeled'
   end
+
+  def github_closed_pull_request?
+    github_pull_request? && payload.dig(:pull_request, :state) == 'closed'
+  end
 end
