@@ -553,15 +553,15 @@ class Project < ApplicationRecord
   end
 
   def cleanup_linking_targets
-    # replace links to this project with links to the "deleted" project
-    find_repos(:linking_target_repositories) do |linking_target_repository|
-      linking_target_repository.release_targets.includes(:target_repository, :link).find_each do |release_target|
-        next unless release_target.link.db_project_id == id
+    # replace release targets of other projects pointing to this project with the "deleted" repository
+    repositories.each do |repository|
+      repository.targetlinks.includes(:repository).find_each do |release_target|
+        next if release_target.repository.db_project_id == id
 
         release_target.target_repository = Repository.deleted_instance
         release_target.save
         # update backend
-        linking_target_repository.project.write_to_backend
+        release_target.repository.project.write_to_backend
       end
     end
   end
