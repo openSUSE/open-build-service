@@ -996,6 +996,13 @@ class BsRequest < ApplicationRecord
     !staging_project_id.nil?
   end
 
+  # A request with a single action has one package in the staging project
+  def staged_package(staging_project)
+    return unless bs_request_actions.one?
+
+    staging_project.packages.find_by(name: bs_request_actions.first.target_package)
+  end
+
   def can_be_reopened?
     (reviews.accepted.size + reviews.opened.size + reviews.declined.size).positive? &&
       # Declined is not really a final state, since the request can always be reopened...

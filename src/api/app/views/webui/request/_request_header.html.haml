@@ -50,6 +50,9 @@
           %mark.text-light.bg-staging.text-nowrap.text Staged
           in
           = link_to staging_project[:name], staging_project[:url]
+          - if staging_project[:package]
+            \/
+            = link_to staging_project[:package][:name], staging_project[:package][:url]
         - else
           %strong Waiting
           to be
