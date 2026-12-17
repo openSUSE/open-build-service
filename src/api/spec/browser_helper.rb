@@ -14,3 +14,6 @@ Dir['./spec/support/shared_examples/features/*.rb'].each { |example| require exa
 
 # Monkey patch for Capybara's Chrome session reset with Chromium >= 158
 require 'support/features/capybara_chrome_clear_storage_patch'
+
+# retry failing rspec examples
+require 'support/rebound'
