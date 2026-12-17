@@ -39,6 +39,31 @@ RSpec.describe RequestController, :vcr do
         it { expect(response).to have_http_status(:success) }
       end
     end
+
+    context 'with filelimit parameter' do
+      let(:action) { bs_request.bs_request_actions.first }
+
+      before do
+        allow(BsRequest).to receive(:find_by_number!).with(bs_request.number.to_s).and_return(bs_request)
+        allow(bs_request).to receive(:bs_request_actions).and_return([action])
+        allow(action).to receive(:sourcediff).and_return('')
+      end
+
+      it 'forwards filelimit=0 to sourcediff to allow full diffs' do
+        post :request_command, params: { id: bs_request.number, cmd: :diff, format: :xml, filelimit: '0' }
+
+        expect(action).to have_received(:sourcediff).with(hash_including(filelimit: '0'))
+        expect(response).to have_http_status(:success)
+      end
+
+      # Blank query values (e.g. ?filelimit=) must not become 0 via "".to_i and bypass the default limit
+      it 'passes nil when filelimit is blank so the default limit is preserved' do
+        post :request_command, params: { id: bs_request.number, cmd: :diff, format: :xml, filelimit: '' }
+
+        expect(action).to have_received(:sourcediff).with(hash_including(filelimit: nil))
+        expect(response).to have_http_status(:success)
+      end
+    end
   end
 
   describe '#create (cmd=create)' do
