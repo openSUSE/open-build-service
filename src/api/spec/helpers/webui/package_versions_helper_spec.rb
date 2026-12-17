@@ -39,6 +39,15 @@ RSpec.describe Webui::PackageVersionsHelper do
       it { expect(text).to eq('4.0') }
     end
 
+    context 'when the devel version differs' do
+      let(:devel_package) { create(:package, name: 'aut_devel') }
+      let!(:devel_version) { create(:package_version_local, package: devel_package, version: '5.0') }
+
+      before { package.update(develpackage: devel_package) }
+
+      it { expect(text).to have_text('4.0 (no upstream) · devel: 5.0') }
+    end
+
     context 'when the labels beta is enabled' do
       before { Flipper.enable(:labels) }
 

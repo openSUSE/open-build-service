@@ -699,6 +699,18 @@ class Package < ApplicationRecord
     pkg
   end
 
+  # returns the devel package's version if it differs from this package's version
+  def devel_version_if_different
+    local_version = latest_local_version&.version
+    return if local_version.blank?
+
+    devel_version = develpackage&.latest_local_version&.version
+    return if devel_version.blank?
+    return if devel_version == local_version
+
+    devel_version
+  end
+
   # delivers always a package
   def resolve_devel_package
     pkg = self

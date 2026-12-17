@@ -112,8 +112,8 @@ module ProjectLinks
     return if projects.empty?
 
     Package.where(project: projects, name: inherited_packages.map(&:first).uniq)
-           .select(:id, :name, :project_id, :anitya_ignore)
-           .includes(:project, :latest_local_version, :latest_upstream_version)
+           .select(:id, :name, :project_id, :anitya_ignore, :develpackage_id)
+           .includes(:project, :latest_local_version, :latest_upstream_version, develpackage: :latest_local_version)
            .index_by { |package| [package.name, package.project.name] }
   end
 

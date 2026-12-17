@@ -33,7 +33,7 @@ class PackageDatatable < Datatable # rubocop:disable Metrics/ClassLength
   # rubocop:disable-next Naming/AccessorMethodName
   def get_raw_records
     packages_scope = @packages || @project.packages
-    query = packages_scope.includes(:package_kinds).left_joins(labels: [:label_template]).references(:labels, :label_template)
+    query = packages_scope.includes(:package_kinds, develpackage: :latest_local_version).left_joins(labels: [:label_template]).references(:labels, :label_template)
 
     if show_version_column?
       local_version_join = <<~SQL.squish
