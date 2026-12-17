@@ -851,4 +851,70 @@ RSpec.describe Package, :vcr do
 
     it { expect(package.bs_requests).to contain_exactly(incoming_request, outgoing_request, request_with_review) }
   end
+
+  describe '#convert_to_symsync' do
+    let(:scmsync_url) { 'https://src.opensuse.org/pool/test_package' }
+    let(:source_package) { create(:package) }
+    let!(:package_kind) { PackageKind.create(package_id: package.id, kind: 'link') }
+    let!(:incoming_request) { create(:bs_request_with_submit_action, source_package: source_package, target_package: package) }
+
+    context 'when scmsync changes from nil to an empty string' do
+      it 'keeps the package kinds' do
+        package.update!(scmsync: '')
+        expect(PackageKind.where(package_id: package.id)).to contain_exactly(package_kind)
+      end
+
+      it 'does not change the state of the requests targeting the package' do
+        expect { package.update!(scmsync: '') }.not_to(change { incoming_request.reload.state })
+      end
+    end
+
+    context 'when scmsync changes from nil to a URL' do
+      before { package.update!(scmsync: scmsync_url) }
+
+      it 'removes the package kinds' do
+        expect(PackageKind.where(package_id: package.id)).to be_empty
+      end
+
+      it 'declines the requests targeting the package' do
+        expect(incoming_request.reload.state).to eq(:declined)
+      end
+    end
+
+    context 'when scmsync changes from an empty string to a URL' do
+      let(:package) { create(:package, name: 'test_package', project: home_project, scmsync: '') }
+
+      before { package.update!(scmsync: scmsync_url) }
+
+      it 'removes the package kinds' do
+        expect(PackageKind.where(package_id: package.id)).to be_empty
+      end
+
+      it 'declines the requests targeting the package' do
+        expect(incoming_request.reload.state).to eq(:declined)
+      end
+    end
+
+    context 'when an attribute other than scmsync changes on an scmsync package' do
+      let(:package) { create(:package, name: 'test_package', project: home_project, scmsync: scmsync_url) }
+      let(:other_package) { create(:package, project: home_project) }
+      let!(:incoming_request) { create(:delete_bs_request, target_package: other_package) }
+
+      before do
+        create(:bs_request_action_delete,
+               bs_request: incoming_request,
+               target_project: home_project.name,
+               target_package: package.name)
+      end
+
+      it 'keeps the package kinds' do
+        package.update!(title: 'New title')
+        expect(PackageKind.where(package_id: package.id)).to contain_exactly(package_kind)
+      end
+
+      it 'does not change the state of the requests targeting the package' do
+        expect { package.update!(title: 'New title') }.not_to(change { incoming_request.reload.state })
+      end
+    end
+  end
 end
