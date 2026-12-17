@@ -133,6 +133,7 @@ To DRY our specs we use in rare situations [shared examples](https://rspec.info/
 
 ## Resources
 
+- [testdesiderata.com](https://testdesiderata.com/)
 - [BetterSpecs.org](http://betterspecs.org/)
 - [RSpec Styleguide](https://rspec.rubystyle.guide/) (we lint this with rubocop)
 - [Martin Fowlers Test Pyramid](https://martinfowler.com/bliki/TestPyramid.html)
