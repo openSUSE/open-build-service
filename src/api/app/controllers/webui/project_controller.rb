@@ -452,7 +452,8 @@ class Webui::ProjectController < Webui::WebuiController
       :url,
       :report_bug_url,
       :anitya_distribution_name,
-      :scmsync
+      :scmsync,
+      :anitya_prerelease
     )
   end
 
