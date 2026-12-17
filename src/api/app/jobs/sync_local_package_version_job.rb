@@ -1,6 +1,7 @@
 class SyncLocalPackageVersionJob < ApplicationJob
   RETRYABLE_EXCEPTIONS = [Errno::ECONNRESET, Net::OpenTimeout, Net::ReadTimeout, EOFError].freeze
   RETRY_WAIT_TIMES = { 1 => 0, 2 => 1.minute, 3 => 2.minutes, 4 => 5.minutes, 5 => 10.minutes }.freeze
+  REQUEST_THROTTLE = 15.minutes
   INVALID_VERSIONS = %w[unknown MACRO].freeze
 
   retry_on(*RETRYABLE_EXCEPTIONS, wait: ->(executions) { RETRY_WAIT_TIMES.fetch(executions) }, attempts: 6)
@@ -10,6 +11,15 @@ class SyncLocalPackageVersionJob < ApplicationJob
   queue_as :quick
 
   include PackageVersionLabeler
+
+  # Schedule a sync for a package lacking a local version, at most once per REQUEST_THROTTLE.
+  # Meant to be called from read paths (e.g. rendering requests), so it never talks to the backend itself.
+  def self.request_for(package)
+    return if package.project.anitya_distribution_name.blank?
+    return unless Rails.cache.write("sync_local_package_version:#{package.id}", true, unless_exist: true, expires_in: REQUEST_THROTTLE)
+
+    perform_later(package.project.name, package_name: package.name)
+  end
 
   def perform(project_name, package_name: nil)
     project = Project.find_by_name(project_name)

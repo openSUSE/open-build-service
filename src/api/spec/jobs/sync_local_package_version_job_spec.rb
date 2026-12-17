@@ -10,6 +10,47 @@ RSpec.describe SyncLocalPackageVersionJob do
     "<sourceinfolist>#{infos.join}</sourceinfolist>"
   end
 
+  describe '.request_for' do
+    around do |example|
+      original_adapter = ActiveJob::Base.queue_adapter
+      ActiveJob::Base.queue_adapter = :test
+      example.run
+    ensure
+      ActiveJob::Base.queue_adapter = original_adapter
+    end
+
+    context 'when the project does not have an anitya distribution name' do
+      it 'does not enqueue the job' do
+        expect { described_class.request_for(package) }.not_to have_enqueued_job(described_class)
+      end
+    end
+
+    context 'when the project has an anitya distribution name' do
+      before do
+        project.update_column(:anitya_distribution_name, 'openSUSE') # rubocop:disable Rails/SkipsModelValidations
+      end
+
+      it 'enqueues the job for the package' do
+        expect { described_class.request_for(package) }.to have_enqueued_job(described_class).with(project.name, package_name: package.name)
+      end
+
+      it 'enqueues the job only once within the throttle period' do
+        expect do
+          described_class.request_for(package)
+          described_class.request_for(package)
+        end.to have_enqueued_job(described_class).exactly(:once)
+      end
+
+      it 'enqueues the job again once the throttle period is over' do
+        described_class.request_for(package)
+
+        travel_to(described_class::REQUEST_THROTTLE.from_now + 1.second) do
+          expect { described_class.request_for(package) }.to have_enqueued_job(described_class)
+        end
+      end
+    end
+  end
+
   describe '#perform' do
     context 'when the project no longer exists' do
       it 'skips syncing local package versions' do
