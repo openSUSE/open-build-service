@@ -323,9 +323,9 @@ class Package < ApplicationRecord
   end
 
   def check_source_access!
-    return if check_source_access?
+    return true if check_source_access?
 
-    raise ReadSourceAccessError, "#{project.name}/#{name}"
+    raise ReadSourceAccessError, "Source Access not allowed: #{project.name}/#{name}"
   end
 
   def locked?
@@ -1337,6 +1337,13 @@ class Package < ApplicationRecord
 
     base = BsRequest.left_outer_joins(:bs_request_actions, :reviews)
     base.where(id: review_ids).or(base.where(id: action_ids)).distinct
+  end
+
+  def accepts_requests?
+    return false if find_attribute('OBS', 'RejectRequests')
+    return false if project.find_attribute('OBS', 'RejectRequests')
+
+    true
   end
 
   private

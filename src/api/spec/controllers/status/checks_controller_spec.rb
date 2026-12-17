@@ -133,6 +133,7 @@ RSpec.describe Status::ChecksController do
         end
 
         include_context 'does create the check'
+
         it 'creates the proper event' do
           post :update, body: xml, params: params, format: :xml
           expect(Event::StatusCheckForRequest.first.payload).to include('who' => user.login, 'number' => bs_request.number, 'state' => 'pending')

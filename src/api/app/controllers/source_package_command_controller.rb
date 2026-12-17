@@ -12,9 +12,8 @@ class SourcePackageCommandController < SourceController
   before_action :require_valid_project_name, only: :diff
   # branch: BranchPackage handles this
   # copy: is copying *to* the package
-  # diff: works for remote project/package
   # undelete: is about to re-create the package
-  before_action :set_package, except: %i[branch copy diff undelete]
+  before_action :set_package, except: %i[branch copy undelete]
   before_action :require_valid_package_name, only: %i[copy undelete]
   before_action :set_origin_package, only: %i[collectbuildenv copy diff]
   before_action :set_user_param
@@ -218,17 +217,6 @@ class SourcePackageCommandController < SourceController
 
   # POST /source/<project>/<package>?cmd=diff
   def diff
-    # authorize local Package for read access (access / sourceaccess flags)
-    if @project.is_a?(Project) # remote project is a string...
-      package = Package.get_by_project_and_name(params[:project], params[:package],
-                                                use_source: false,
-                                                follow_project_links: true,
-                                                follow_project_scmsync_links: true,
-                                                follow_project_remote_links: true,
-                                                follow_special_names: true)
-      authorize package, :source_access?
-    end
-
     path = request.path_info
     path += build_query_from_hash(params, %i[cmd rev orev oproject opackage expand linkrev olinkrev
                                              unified missingok meta file filelimit tarlimit
@@ -451,6 +439,7 @@ class SourcePackageCommandController < SourceController
                 rebuild: { follow_project_scmsync_links: true, follow_project_remote_links: true, follow_special_names: true },
                 commit: { follow_project_links: false, follow_project_scmsync_links: true, follow_special_names: true },
                 commitfilelist: { follow_project_links: false, follow_project_scmsync_links: true, follow_special_names: true },
+                diff: { follow_project_scmsync_links: true, follow_project_remote_links: true, follow_special_names: true },
                 linkdiff: { follow_project_scmsync_links: true, follow_project_remote_links: true, follow_special_names: true },
                 servicediff: { follow_project_scmsync_links: true, follow_project_remote_links: true, follow_special_names: true },
                 release: { follow_project_links: false, follow_project_scmsync_links: true, follow_project_remote_links: true, follow_multibuild: true, follow_special_names: true },
@@ -478,13 +467,13 @@ class SourcePackageCommandController < SourceController
   end
 
   def set_origin_package
-    return nil unless params[:opackage]
+    return unless params[:oproject]
 
-    params.require(:oproject)
+    origin_package_name = params[:opackage] || params[:package]
 
-    raise InvalidPackageNameError, "invalid package name '#{params[:opackage]}'" unless Package.valid_name?(params[:opackage])
     raise InvalidProjectNameError, "invalid project name '#{params[:oproject]}'" unless Project.valid_name?(params[:oproject])
+    raise InvalidPackageNameError, "invalid package name '#{origin_package_name}'" unless Package.valid_name?(origin_package_name)
 
-    @origin_package = Package.get_by_project_and_name(params[:oproject], params[:opackage], follow_special_names: true)
+    @origin_package = Package.get_by_project_and_name(params[:oproject], origin_package_name, follow_special_names: true)
   end
 end

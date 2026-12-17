@@ -44,6 +44,8 @@ class Webui::ProjectController < Webui::WebuiController
       @label_global_templates = @projects.flat_map do |project|
         project.label_globals.map(&:label_template_global)
       end.compact.uniq
+
+      @projects = @projects.where(label_template_globals: { id: params[:labelIds] }) if params[:labelIds].present?
     end
 
     respond_to do |format|
@@ -466,6 +468,7 @@ class Webui::ProjectController < Webui::WebuiController
 
     @packages = @project.packages.pluck(:name)
     @inherited_packages = @project.expand_all_packages.find_all { |inherited_package| @packages.exclude?(inherited_package[0]) }
+    @inherited_packages_with_versions = @project.inherited_packages_with_versions(@inherited_packages) if Flipper.enabled?(:package_version_tracking, User.session)
     @linking_projects = @project.linked_by_projects.pluck(:name)
 
     reqs = @project.open_requests

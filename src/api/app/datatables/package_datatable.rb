@@ -1,6 +1,6 @@
 # NOTE: Folowing: https://github.com/jbox-web/ajax-datatables-rails#using-view-helpers
 class PackageDatatable < Datatable # rubocop:disable Metrics/ClassLength
-  include Webui::PackageHelper
+  include Webui::PackageVersionsHelper
 
   def_delegator :@view, :link_to
   def_delegator :@view, :package_show_path
@@ -10,6 +10,7 @@ class PackageDatatable < Datatable # rubocop:disable Metrics/ClassLength
 
   def initialize(params, opts = {})
     @project = opts[:project]
+    @packages = opts[:packages]
     super
   end
 
@@ -31,7 +32,8 @@ class PackageDatatable < Datatable # rubocop:disable Metrics/ClassLength
 
   # rubocop:disable-next Naming/AccessorMethodName
   def get_raw_records
-    query = @project.packages.includes(:package_kinds).left_joins(labels: [:label_template]).references(:labels, :label_template)
+    packages_scope = @packages || @project.packages
+    query = packages_scope.includes(:package_kinds).left_joins(labels: [:label_template]).references(:labels, :label_template)
 
     if show_version_column?
       local_version_join = <<~SQL.squish
@@ -67,7 +69,7 @@ class PackageDatatable < Datatable # rubocop:disable Metrics/ClassLength
                         duration: time_ago_in_words(Time.at(record.updated_at.to_i)))
       }
 
-      row[:version] = versions_text(record) if show_version_column?
+      row[:version] = package_versions_text(record) if show_version_column?
 
       row
     end
@@ -128,45 +130,6 @@ class PackageDatatable < Datatable # rubocop:disable Metrics/ClassLength
 
       ::Arel::Nodes::SqlLiteral.new("CONCAT_WS(' ', #{local}, #{parenthesized_text})").matches("%#{value}%")
     end
-  end
-
-  def versions_text(record)
-    local = record.latest_local_version&.version
-    upstream = record.latest_upstream_version&.version
-
-    return local if record.anitya_ignore
-
-    # for users in the labels beta program we show
-    # different text, since the version state is indicated by labels
-    return versions_text_for_users_in_labels_beta(record:, local_version: local, upstream_version: upstream) if Flipper.enabled?(:labels, User.session)
-
-    link = if upstream.blank?
-             release_monitoring_search_link(record, 'no upstream')
-           elsif local == upstream
-             release_monitoring_package_link(record, 'up to date')
-           else
-             release_monitoring_package_link(record, "#{upstream} available")
-           end
-
-    parenthesized_text = "(#{link})".html_safe # rubocop:disable Rails/OutputSafety
-
-    ActionController::Base.helpers.safe_join([local, parenthesized_text].compact, ' ')
-  end
-
-  def versions_text_for_users_in_labels_beta(record:, local_version:, upstream_version:)
-    return if local_version.blank? && upstream_version.blank?
-
-    link = if upstream_version.blank?
-             release_monitoring_search_link(record, local_version)
-           elsif local_version == upstream_version
-             release_monitoring_package_link(record, local_version)
-           else
-             release_monitoring_package_link(record, "#{upstream_version} available")
-           end
-
-    parenthesized_text = "(#{link})".html_safe # rubocop:disable Rails/OutputSafety
-
-    ActionController::Base.helpers.safe_join([local_version, parenthesized_text].compact, ' ')
   end
 
   def show_version_column?
