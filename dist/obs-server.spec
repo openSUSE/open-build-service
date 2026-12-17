@@ -797,7 +797,7 @@ fi
 
 %files
 %defattr(-,root,root)
-%doc dist/{README.UPDATERS,README.SETUP} docs/openSUSE.org.xml ReleaseNotes-* README.md COPYING AUTHORS
+%doc dist/README.UPDATERS docs/openSUSE.org.xml ReleaseNotes-* README.md README.SETUP COPYING AUTHORS
 %dir /etc/slp.reg.d
 %dir /usr/lib/obs
 %dir %{obs_backend_dir}
