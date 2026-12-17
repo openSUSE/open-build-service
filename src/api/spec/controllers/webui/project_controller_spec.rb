@@ -295,6 +295,47 @@ RSpec.describe Webui::ProjectController, :vcr do
 
       it { expect(assigns(:comments)).to match_array(apache_project.comments) }
     end
+
+    context 'with inherited packages' do
+      let(:linked_project) { create(:project, name: 'linked_project', link_to: project_with_package) }
+      let(:inherited_package) { project_with_package.packages.first }
+
+      before do
+        project_with_package.update_column(:anitya_distribution_name, 'openSUSE') # rubocop:disable Rails/SkipsModelValidations
+        create(:package_version_local, package: inherited_package, version: '4.0')
+        create(:package_version_upstream, package: inherited_package, version: '5.0')
+      end
+
+      context 'when package version tracking is enabled' do
+        render_views
+
+        before do
+          Flipper.enable(:package_version_tracking)
+          get :show, params: { project: linked_project }
+        end
+
+        it 'assigns inherited packages with versions' do
+          expect(assigns(:inherited_packages_with_versions)).to eq(
+            [inherited_package.name, project_with_package.name] => inherited_package
+          )
+        end
+
+        it { expect(response.body).to have_css('#inherited-packages-table th', text: 'Version') }
+        it { expect(response.body).to have_css('#inherited-packages-table td', text: '4.0 (5.0 available)') }
+      end
+
+      context 'when package version tracking is disabled' do
+        render_views
+
+        before do
+          Flipper.disable(:package_version_tracking)
+          get :show, params: { project: linked_project }
+        end
+
+        it { expect(assigns(:inherited_packages_with_versions)).to be_nil }
+        it { expect(response.body).to have_no_css('#inherited-packages-table th', text: 'Version') }
+      end
+    end
   end
 
   describe 'GET #buildresult' do
@@ -922,6 +963,25 @@ RSpec.describe Webui::ProjectController, :vcr do
       let(:filter_string) { '!Package' }
 
       it { is_expected.to be_falsey }
+    end
+  end
+
+  describe 'GET #index' do
+    let(:label) { create(:label_template_global) }
+    let!(:project_with_label) { create(:project).tap { |p| create(:label_global, project: p, label_template_global: label) } }
+    let!(:project_without_label) { create(:project) }
+
+    before do
+      Flipper.enable(:labels)
+    end
+
+    context 'with labelIds param' do
+      before do
+        get :index, params: { labelIds: [label.id], format: :json }
+      end
+
+      it { expect(json_response['data'].pluck('name').join).to include(project_with_label.name) }
+      it { expect(json_response['data'].pluck('name').join).not_to include(project_without_label.name) }
     end
   end
 end
