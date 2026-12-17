@@ -36,7 +36,14 @@ class Webui::PackageController < Webui::WebuiController
   after_action :verify_authorized, only: %i[new create remove]
 
   def index
-    render json: PackageDatatable.new(params, view_context: view_context, project: @project)
+    packages = @project.packages
+
+    if Flipper.enabled?(:labels, User.session) && params[:labelIds].present?
+      labeled_packages = @project.packages.joins(:labels).where(labels: { label_template_id: params[:labelIds] })
+      packages = packages.where(id: labeled_packages)
+    end
+
+    render json: PackageDatatable.new(params, view_context: view_context, project: @project, packages: packages)
   end
 
   def show
@@ -112,7 +119,7 @@ class Webui::PackageController < Webui::WebuiController
     @package.flags.build(flag: :publish, status: :disable) if params[:disable_publishing]
 
     if @package.save
-      PackageService::Templater.new(package: @package, template: @template, user: User.session!).call if @template.present?
+      PackageService::Templater.new(package: @package, template: @template, user: User.session!, data: @template_data).call if @template.present?
       flash[:success] = "Package '#{elide(@package.name)}' was created successfully"
       redirect_to action: :show, project: params[:project], package: @package.name
     else
@@ -204,8 +211,8 @@ class Webui::PackageController < Webui::WebuiController
     @last_rev = @package.dir_hash['rev']
     @linkinfo = @package.linkinfo
     if params[:oproject]
-      @oproject = ::Project.find_by_name(params[:oproject])
-      @opackage = @oproject.find_package(params[:opackage]) if @oproject && params[:opackage]
+      @oproject = ::Project.get_by_name(params[:oproject])
+      @opackage = Package.get_by_project_and_name(params[:oproject], params[:opackage] || @package.name)
     end
 
     @last_req = find_last_req
@@ -231,7 +238,7 @@ class Webui::PackageController < Webui::WebuiController
 
     # FIXME: moved from the old view, needs refactoring
     @submit_url_opts = {}
-    if @oproject && @opackage && !@oproject.find_attribute('OBS', 'RejectRequests') && !@opackage.find_attribute('OBS', 'RejectRequests')
+    if @opackage&.accepts_requests?
       @submit_message = "Submit to #{@oproject.name}/#{@opackage.name}"
       @submit_url_opts[:target_project] = @oproject.name
       @submit_url_opts[:targetpackage] = @opackage.name
@@ -299,7 +306,7 @@ class Webui::PackageController < Webui::WebuiController
     architecture = params[:architecture] if params[:architecture].present?
 
     repo_arch_hash = {}
-    @buildresult = Buildresult.find_hashed(project: @project.to_param, package: @package.to_param, view: 'status')
+    @buildresult = Buildresult.find_hashed(project: @project.to_param, package: @package_name, view: 'status')
     repos = [] # Temp var
     if @buildresult
       @buildresult.elements('result') do |result|
@@ -362,18 +369,7 @@ class Webui::PackageController < Webui::WebuiController
   def view_file; end
 
   def template_data
-    data = []
-    begin
-      xml = Nokogiri::XML(@package.source_file('_template'))
-      xml.css('template').children.each do |child|
-        next if child.name == 'text'
-
-        data << { name: child.name, description: child.content }
-      end
-    rescue StandardError
-      logger.debug("No template information provided for #{@project.name}/#{@package.name}")
-    end
-    render json: data.to_json, layout: false
+    render json: template_hash(@project, @package).to_json, layout: false
   end
 
   private
@@ -384,15 +380,15 @@ class Webui::PackageController < Webui::WebuiController
     @errors = 0
     @warnings = 0
     @info = 0
-    return unless (@buildresult = Buildresult.find_hashed(project: @project.to_param, package: @package.to_param, view: 'status'))
+    return unless (@buildresult = Buildresult.find_hashed(project: @project.to_param, package: @package_name, view: 'status'))
 
     @buildresult.elements('result') do |result|
       if result.value('repository') != 'images' &&
          result.value('status') && result.value('status').value('code') != 'excluded'
         begin
-          rpmlint_log_file = RpmlintLogExtractor.new(project: @project.to_param, package: @package.to_param, repository: result['repository'], architecture: result['arch']).call
+          rpmlint_log_file = RpmlintLogExtractor.new(project: @project.to_param, package: @package_name, repository: result['repository'], architecture: result['arch']).call
         rescue StandardError
-          logger.debug("Skipping parsing rpmlint.log for #{@project.to_param}/#{@package.to_param} for repository #{result['repository']}.#{result['arch']}")
+          logger.debug("Skipping parsing rpmlint.log for #{@project.to_param}/#{@package_name} for repository #{result['repository']}.#{result['arch']}")
         else
           if rpmlint_log_file.present?
             parsed = filter_rpmlint(rpmlint_log_file: rpmlint_log_file, repo: result['repository'], arch: result['arch'])
@@ -424,7 +420,7 @@ class Webui::PackageController < Webui::WebuiController
   end
 
   def package_params
-    params.require(:package).permit(:name, :title, :description, :scmsync)
+    params.require(:package).permit(:name, :title, :description, :url, :scmsync)
   end
 
   def package_details_params
@@ -545,10 +541,28 @@ class Webui::PackageController < Webui::WebuiController
     true
   end
 
+  def template_hash(project, package)
+    data = []
+    begin
+      xml = Nokogiri::XML(package.source_file('_template'))
+      xml.css('template').children.each do |child|
+        next if child.name == 'text'
+
+        data << { name: child.name, description: helpers.render_as_markdown(child.content), title: child.attribute('title') || child.name.humanize }
+      end
+    rescue StandardError
+      logger.debug("No template information provided for #{project.name}/#{package.name}")
+    end
+    data
+  end
+
   def set_template
     return unless params['template'] && params['template'].include?('/')
 
     template_project, template_package = params['template'].split('/')
     @template = Package.find_by_project_and_name(template_project, template_package)
+    return unless params['template_data']
+
+    @template_data = params.require(:template_data).permit(template_hash(@template.project, @template)&.map { |a| a[:name].to_sym } || [])
   end
 end

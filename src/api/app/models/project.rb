@@ -141,7 +141,7 @@ class Project < ApplicationRecord
     end
 
     def deleted?(project_name)
-      return false if find_by_name(project_name)
+      return false if Project.unscoped.exists?(name: project_name)
 
       response = ProjectFile.new(project_name: project_name, name: '_history').content(deleted: 1)
       return false unless response
@@ -1528,6 +1528,7 @@ end
 #  id                            :integer          not null, primary key
 #  anitya_distribution_name      :string(255)
 #  anitya_distribution_synced_at :datetime
+#  anitya_prerelease             :boolean          default(FALSE), not null
 #  comments_count                :integer          default(0), not null, indexed
 #  delta                         :boolean          default(TRUE), not null
 #  description                   :text(65535)

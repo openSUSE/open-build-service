@@ -102,6 +102,30 @@ RSpec.describe SourcePackageCommandController, :vcr do
 
       it { expect(subject.headers['X-Opensuse-Errorcode']).to eql('unknown_package') }
     end
+
+    context 'with source access' do
+      subject { post :diff, params: { cmd: 'diff', project: project, package: package, oproject: origin_project.name, origin_package: origin_package.name }, format: :xml }
+
+      let(:package) { create(:package, name: 'hans', project: project) }
+      let(:origin_project) { create(:project, name: 'origin_project') }
+      let(:origin_package) { create(:package, name: 'hans', project: origin_project) }
+
+      context 'protected origin project' do
+        before do
+          create(:sourceaccess_flag, project: origin_project)
+        end
+
+        it { expect(subject.headers['X-Opensuse-Errorcode']).to eql('source_access_no_permission') }
+      end
+
+      context 'protected origin package' do
+        before do
+          create(:sourceaccess_flag, package: origin_package)
+        end
+
+        it { expect(subject.headers['X-Opensuse-Errorcode']).to eql('source_access_no_permission') }
+      end
+    end
   end
 
   describe 'POST #undelete' do
@@ -272,14 +296,34 @@ RSpec.describe SourcePackageCommandController, :vcr do
     end
 
     context 'with _project of an origin project without source access' do
-      let(:origin_project) do
-        origin_project = create(:project, name: 'origin_project')
-        create(:sourceaccess_flag, project: origin_project)
-        origin_project.reload
-      end
       let(:origin_package_name) { '_project' }
 
+      before do
+        create(:sourceaccess_flag, project: origin_project)
+      end
+
       it { expect(subject.headers['X-Opensuse-Errorcode']).to eql('source_access_no_permission') }
+    end
+
+    context 'with source access' do
+      let(:origin_package) { create(:package, name: 'franz', project: origin_project) }
+      let(:origin_package_name) { origin_package.name }
+
+      context 'protected origin project' do
+        before do
+          create(:sourceaccess_flag, project: origin_project)
+        end
+
+        it { expect(subject.headers['X-Opensuse-Errorcode']).to eql('source_access_no_permission') }
+      end
+
+      context 'protected origin package' do
+        before do
+          create(:sourceaccess_flag, package: origin_package)
+        end
+
+        it { expect(subject.headers['X-Opensuse-Errorcode']).to eql('source_access_no_permission') }
+      end
     end
   end
 end

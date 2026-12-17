@@ -70,5 +70,27 @@ RSpec.describe SyncUpstreamPackageVersionJob, :vcr do
         end
       end
     end
+
+    context 'when the project fetches prerelease versions' do
+      let(:avahi_package) { create(:package, project: project, name: 'avahi') }
+
+      before do
+        stub_request(:get, 'https://release-monitoring.org/api/v2/packages/')
+          .with(query: { name: 'avahi', distribution: 'openSUSE' })
+          .to_return_json(
+            status: 200,
+            body: {
+              items: [{ distribution: 'openSUSE', ecosystem: 'http://avahi.org/', name: 'avahi', project: 'avahi', stable_version: '0.8', version: '0.9-rc5' }]
+            }
+          )
+        avahi_package
+        project.update_column(:anitya_prerelease, true) # rubocop:disable Rails/SkipsModelValidations
+        described_class.perform_now(project_name: project.name)
+      end
+
+      it 'stores the prerelease version instead of the stable version' do
+        expect(avahi_package.package_versions.pluck(:version)).to contain_exactly('0.9-rc5')
+      end
+    end
   end
 end

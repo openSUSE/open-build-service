@@ -36,6 +36,7 @@ get:
         * `productlist`: Show all contained products.
         * `verboseproductlist`: List all contained products with detailed information about the product.
         * `versions`: List local and upstream versions for all the packages.
+          The labels of each package (name and color) are included as well.
 
         Example of a result when `issues` is selected:
         ```
@@ -109,14 +110,14 @@ get:
           <package project="openSUSE:Factory" name="apache2">
             <version type="local">2.4.43</version>
             <version type="upstream">2.4.66</version>
+            <labels>
+              <label name="outdated" color="#ff0000"/>
+            </labels>
           </package>
           <package project="openSUSE:Factory" name="000package">
             <version type="local">2.71.82</version>
             <version type="upstream"/>
-          </package>
-          <package project="openSUSE:Factory" name="package_a">
-            <version type="local"/>
-            <version type="upstream">3.14.15</version>
+            <labels/>
           </package>
         </project>
         ```

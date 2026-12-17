@@ -1,15 +1,23 @@
 .card-body
   - if inherited_packages.present?
     .obs-dataTable
-      %table.table.table-sm.table-fixed.table-bordered.table-hover#inherited-packages-table
+      %table.table.table-sm.table-bordered.table-hover.w-100#inherited-packages-table
         %thead
           %tr
-            %th.w-75 Name
+            - if inherited_packages_with_versions
+              %th.w-50 Name
+              %th.w-25 Version
+            - else
+              %th.w-75 Name
             %th.w-25 From
         %tbody
           - inherited_packages.each do |package|
             %tr
               %td
                 = link_to(package.first, package_show_path(package: package.first, project: project))
+              - if inherited_packages_with_versions
+                %td
+                  - if (inherited_package = inherited_packages_with_versions[package])
+                    = package_versions_text(inherited_package)
               %td
                 = package.second

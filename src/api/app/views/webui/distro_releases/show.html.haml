@@ -1,49 +1,37 @@
 - @pagetitle = "#{@distro.name} release #{@distro_release.name}"
+- release_path = project_distro_release_path(@project, @distro, @distro_release)
 
+.card.mb-3#distro
+  .card-body.d-flex.flex-wrap.align-items-start.gap-3
+    %i.fas.fa-ship.fa-3x.text-primary
+    .flex-grow-1
+      .small.text-secondary.text-uppercase.fw-semibold Release
+      %h3.mb-1.text-word-break-all= @distro_release.name
+      .text-secondary.mb-3
+        of
+        = link_to(@distro.name, project_distro_path(@vendor.project, @distro.name))
+        by
+        = link_to(@distro.vendor.name, project_vendor_path(@project))
+        - if @distro_release.url.present?
+          ·
+          = render partial: 'webui/shared/external_link', locals: { text: @distro_release.url, url: @distro_release.url }
+      #distro-release-description
+        - if @distro_release.description.blank?
+          %i.text-secondary No description set
+        - else
+          = render partial: 'webui/shared/collapsible_text', locals: { text: @distro_release.description, render_markdown: true }
+    .d-flex.gap-2
+      - if policy(@distro_release).edit?
+        = link_to(edit_project_distro_release_path(@project, @distro, @distro_release), class: 'btn btn-sm btn-outline-secondary') do
+          %i.fas.fa-edit
+          Edit
+      - if policy(@distro_release).destroy?
+        %button.btn.btn-sm.btn-outline-danger{ type: 'button', data: { 'bs-toggle': 'modal', 'bs-target': '#delete-distro-release-modal' } }
+          %i.fas.fa-trash-can
+          Delete
 .card
   .card-body
-    %h3.mb-3
-      %span.text-secondary Release:
-      = render partial: 'webui/shared/external_link', locals: { text: @distro_release.name, url: @distro_release.url }
-    %p.text-secondary
-      of #{@distro.name} by #{@distro.vendor.name}
-    .row
-      .col-12.col-md-10.col-lg-8
-        #distro-release-description
-          - if @distro_release.description.blank?
-            %i No description set
-          - else
-            = render partial: 'webui/shared/collapsible_text', locals: { text: @distro_release.description, render_markdown: true }
-        - if policy(@distro_release).edit?
-          .mb-3
-            = link_to(edit_project_distro_release_path(@project.name, @distro.name, @distro_release.name), title: 'Edit distro release') do
-              %i.fas.fa-edit
-              %span.nav-item-name Edit
-      .col-md-4
-        %ul.side_links.list-unstyled
-          - if @distro_release.url.present?
-            %li
-              %i.fas.fa-link.text-info
-              = render partial: 'webui/shared/external_link', locals: { text: @distro_release.url, url: @distro_release.url }
-          - if policy(@distro_release).destroy?
-            %li
-              = link_to(project_distro_release_path(@project.name, @distro.name, @distro_release.name), method: :delete, class: 'text-danger',
-                data: { confirm: 'Are you sure you want to delete this release?' }) do
-                %i.fas.fa-trash-can
-                %span.nav-item-name Delete
-
-    %h3.mt-4
-      Repositories
-    %ul.list-group.list-group-flush
-      - @distro_release.repository_architectures.group_by(&:repository).each do |repository, repository_architectures|
-        %li.list-group-item.d-flex.flex-wrap.justify-content-between.px-0
-          #{repository.project.name}/#{repository.name}
-          %div
-            - repository_architectures.each do |ra|
-              %span.badge.text-bg-primary
-                = ra.architecture.name
-
-    %h3.mt-4
+    %h3
       Lifecycle
     %ul.list-group.list-group-flush
       - @distro_release.distro_release_lifecycles.chronological.each do |lifecycle|
@@ -52,5 +40,68 @@
     - if policy(new_lifecycle).new?
       = render partial: 'webui/distro_release_lifecycles/modal',
                locals: { model: new_lifecycle,
-                         url: project_distro_release_lifecycles_path(@project.name, @distro.name, @distro_release.name),
+                         url: project_distro_release_lifecycles_path(@project, @distro, @distro_release),
                          text: 'New Lifecycle', icon: 'circle-plus', type: 'link text-decoration-none ps-0' }
+
+    - repositories = @distro_release.repository_architectures.includes(:architecture, repository: :project).group_by(&:repository)
+    %h3.mt-4
+      Repositories
+      %span.badge.text-bg-secondary= repositories.size
+    = turbo_frame_tag("distro-release-repositories-#{@distro_release.to_param}") do
+      - if repositories.empty?
+        %p.text-secondary No repositories set.
+      - else
+        %ul.list-group.list-group-flush#distro-release-repositories
+          - repositories.each do |repository, repository_architectures|
+            %li.list-group-item.d-flex.flex-wrap.justify-content-between.align-items-center.px-0
+              = link_to("#{repository.project.name}/#{repository.name}", repositories_path(repository.project), class: 'font-monospace',
+                        target: '_top')
+              %div
+                - repository_architectures.each do |repository_architecture|
+                  %span.badge.text-bg-primary= repository_architecture.architecture.name
+      - if policy(@distro_release).edit?
+        -# The parent frame disables Turbo, enable it to load the form in this frame
+        = link_to(edit_project_distro_release_repositories_path(@project, @distro, @distro_release), data: { turbo: true }) do
+          %i.fas.fa-edit
+          Edit repositories
+
+    %h3.mt-4
+      Packages
+    = form_for(:package, url: project_distro_release_path(@distro_release.project, @distro_release.distro, @distro_release),
+               method: :get, id: 'content-selector-filters-form') do |form|
+      .row
+        .col-md-4.col-lg-3.px-0.px-md-3.sticky-top#filter-desktop
+          .border-end
+            %strong.d-block.d-md-none.p-3{ data: { 'bs-toggle': 'collapse', 'bs-target': '#content-selector-filters' },
+                                           aria: { expanded: true, controls: 'filters' } }
+              Filters
+              %i.float-end.mt-1.fa.fa-chevron-down#packages-dropdown-trigger
+            .collapse#content-selector-filters
+              = render partial: 'package_filter', locals: { distro_release: @distro_release,
+                                                            selected_filter: @selected_filter,
+                                                            projects_for_filter: @projects_for_filter }
+        .col-md-8.col-lg-9.px-0.px-md-3.content-list#projects-list
+          .row.flex-row-reverse
+            .col-md-4.mb-3
+              .d-flex.align-items-center
+                .me-2
+                  = render partial: 'filter_help_search_box'
+                .w-100
+                  = render partial: 'webui/shared/search_box', locals: { html_id: 'search',
+                                                                         value: @selected_filter[:search],
+                                                                         required: false,
+                                                                         button: { type: 'submit' },
+                                                                         placeholder: 'Search' }
+            .col-md-8.mb-3.text-center.text-md-start
+              %span= page_entries_info @packages, entry_name: 'package'
+          = render partial: 'packages_list', locals: { distro_release: @distro_release,
+                                                       packages: @packages,
+                                                       selected_filter: @selected_filter }
+
+- if policy(@distro_release).destroy?
+  - confirmation_text = "Please confirm deletion of the release '#{@distro_release.name}' of the distribution '#{@distro.name}'."
+  = render DeleteConfirmationDialogComponent.new(modal_id: 'delete-distro-release-modal',
+                                                 method: :delete,
+                                                 options: { modal_title: 'Do you really want to delete this release?',
+                                                            confirmation_text: confirmation_text,
+                                                            action: release_path })

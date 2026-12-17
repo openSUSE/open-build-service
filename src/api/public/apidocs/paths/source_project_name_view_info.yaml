@@ -21,6 +21,7 @@ get:
         * `info`: Show source version, md5sums and build description files of all packages belonging to a project.
         * `issues`, `productlist`, `verboseproductlist`, `versions`:
           See this [other endpoint](<#/Sources - Packages/get_source__project_name_>) for details.
+          With `versions`, package labels are included too.
       example: info
     - in: query
       name: arch

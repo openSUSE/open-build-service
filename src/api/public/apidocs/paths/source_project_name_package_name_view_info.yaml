@@ -24,6 +24,7 @@ get:
         * `info`: Show source version, md5sums and build description files, among other information.
         * `cpio`, `getmultibuild`, `issues`, `products`, `productrepositories`, `versions`:
           See this [other endpoint](<#/Sources - Files/get_source__project_name___package_name_>) for details.
+          With `versions`, package labels are included too.
       example: info
     - in: query
       name: arch
