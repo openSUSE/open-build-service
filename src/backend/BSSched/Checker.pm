@@ -203,6 +203,14 @@ sub set_repo_state {
   mkdir_p($gdst) unless -d $gdst;
   BSUtil::store("$gdst/.:schedulerstate", "$gdst/:schedulerstate", $newstate) unless BSUtil::identical($oldstate, $newstate);
   unlink("$gdst/:schedulerstate.dirty") if $state eq 'scheduling' || $state eq 'broken' || $state eq 'disabled';
+  if ($BSConfig::redisserver && $state ne 'scheduling') {
+    # also update the state in redis for non-scheduling states
+    my $oldrepostate;
+    $oldrepostate = $oldstate->{'details'} ? "$oldstate->{'code'}:$oldstate->{'details'}" : $oldstate->{'code'} if $oldstate->{'code'};
+    $oldrepostate = $ctx->{'redis_repostate'} if $ctx->{'redis_repostate'};
+    my $repostate = $details ? "$state:$details" : $state;
+    BSRedisnotify::updaterepostate("$ctx->{'prp'}/$myarch", $repostate) if $repostate ne ($oldrepostate || '');
+  }
 }
 
 =head2 wipe - delete this repo
@@ -1506,7 +1514,10 @@ sub checkpkgs {
     }
     $redispackstatus ||= \%packstatus;
     $redispackerror ||= \%packerror;
-    BSRedisnotify::updateresult("$prp/$myarch", $redispackstatus, $redispackerror, \%building, $proj->{'scmsync'}, $proj->{'scminfo'});
+    my $repostate;
+    $repostate = %building ? 'building' : 'blocked' if %building || $ctx->{'havedelayed'} || %unfinished;
+    BSRedisnotify::updateresult("$prp/$myarch", $redispackstatus, $redispackerror, \%building, $proj->{'scmsync'}, $proj->{'scminfo'}, $repostate);
+    $ctx->{'redis_repostate'} = $repostate;
   }
 
   # write lastcheck file if we spent more than 2 minutes
@@ -1515,7 +1526,7 @@ sub checkpkgs {
   }
 
   my $schedulerstate;
-  if (keys %building) {
+  if (%building) {
     $schedulerstate = 'building';
   } elsif ($ctx->{'havedelayed'} || %unfinished) {
     $schedulerstate = 'blocked';
