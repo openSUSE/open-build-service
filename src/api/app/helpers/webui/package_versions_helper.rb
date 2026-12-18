@@ -27,7 +27,7 @@ module Webui::PackageVersionsHelper
              release_monitoring_package_link(package, "#{upstream} available")
            end
 
-    safe_join([local, safe_join(['(', link, ')'])].compact, ' ')
+    safe_join([local, safe_join(['(', link, ')']), devel_version_text(package)].compact, ' ')
   end
 
   private
@@ -43,6 +43,14 @@ module Webui::PackageVersionsHelper
              release_monitoring_package_link(package, "#{upstream_version} available")
            end
 
-    safe_join([local_version, safe_join(['(', link, ')'])].compact, ' ')
+    safe_join([local_version, safe_join(['(', link, ')']), devel_version_text(package)].compact, ' ')
+  end
+
+  # Formats the devel package version if it differs from the current one.
+  def devel_version_text(package)
+    devel_version = package.devel_version_if_different
+    return if devel_version.blank?
+
+    "· devel: #{devel_version}"
   end
 end
