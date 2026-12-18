@@ -32,7 +32,7 @@ sub addforwardjob {
 }
 
 sub updateresult {
-  my ($prpa, $packstatus, $packerror, $jobs, $scmsync, $scminfo) = @_;
+  my ($prpa, $packstatus, $packerror, $jobs, $scmsync, $scminfo, $repostate) = @_;
   my @job = ('redis', 'updateresult', $prpa);
   for my $packid (sort keys %$packstatus) {
     my $code = $packstatus->{$packid};
@@ -41,7 +41,13 @@ sub updateresult {
   }
   push @job, '_scmsync', "excluded:$scmsync" if $scmsync;
   push @job, '_scminfo', "excluded:$scminfo" if $scmsync && $scminfo;
+  push @job, '_repostate', "excluded:$repostate" if $repostate;
   addforwardjob(@job);
+}
+
+sub updaterepostate {
+  my ($prpa, $repostate) = @_;
+  updateoneresult($prpa, '_repostate', "excluded:$repostate") if $repostate;
 }
 
 sub deleteresult {
