@@ -1,0 +1,41 @@
+---
+http_interactions:
+- request:
+    method: get
+    uri: http://backend:5352/build/home:Jane:maintenance_project:0/_result?code=unresolvable&repository=theone&view=summary
+    body:
+      encoding: US-ASCII
+      string: ''
+    headers:
+      X-Request-Id:
+      - c23b3d17-cf9e-4a4d-b0a1-35519ed889a9
+      X-Frontend-Start:
+      - '1797243474'
+      Accept-Encoding:
+      - gzip;q=1.0,deflate;q=0.6,identity;q=0.3
+      Accept:
+      - "*/*"
+      User-Agent:
+      - Ruby
+  response:
+    status:
+      code: 404
+      message: project 'home Jane maintenance_project 0' does not exist
+    headers:
+      Content-Type:
+      - text/xml
+      Cache-Control:
+      - no-cache
+      Connection:
+      - close
+      Content-Length:
+      - '190'
+    body:
+      encoding: UTF-8
+      string: |
+        <status code="404">
+          <summary>project 'home:Jane:maintenance_project:0' does not exist</summary>
+          <details>404 project 'home:Jane:maintenance_project:0' does not exist</details>
+        </status>
+  recorded_at: Mon, 14 Dec 2026 10:17:54 GMT
+recorded_with: VCR 6.4.1
