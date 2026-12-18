@@ -128,4 +128,53 @@ RSpec.describe WorkflowRun, :vcr do
       it { expect(workflow_run).to be_unlabeled_pull_request }
     end
   end
+
+  describe '#ignore_closed_pull_request_event' do
+    context 'when a labeled event arrives for an already closed pull request' do
+      let(:payload) do
+        {
+          action: 'labeled',
+          number: 1,
+          pull_request: { number: 1, state: 'closed' },
+          label: { name: 'waited' },
+          repository: { name: 'hello_world', owner: { login: 'iggy' } }
+        }.to_json
+      end
+      let(:workflow_run) { build(:workflow_run, :pull_request_labeled, request_payload: payload) }
+
+      it 'is invalid on hook_action' do
+        expect(workflow_run).not_to be_valid
+        expect(workflow_run.errors[:hook_action]).to include('ignored event for already closed pull request')
+      end
+    end
+
+    context 'when a closed event arrives for a closed pull request' do
+      let(:payload) do
+        {
+          action: 'closed',
+          number: 1,
+          pull_request: { number: 1, state: 'closed' },
+          repository: { name: 'hello_world', owner: { login: 'iggy' } }
+        }.to_json
+      end
+      let(:workflow_run) { build(:workflow_run, :pull_request_closed, request_payload: payload) }
+
+      it { expect(workflow_run).to be_valid }
+    end
+
+    context 'when a labeled event arrives for an open pull request' do
+      let(:payload) do
+        {
+          action: 'labeled',
+          number: 1,
+          pull_request: { number: 1, state: 'open' },
+          label: { name: 'waited' },
+          repository: { name: 'hello_world', owner: { login: 'iggy' } }
+        }.to_json
+      end
+      let(:workflow_run) { build(:workflow_run, :pull_request_labeled, request_payload: payload) }
+
+      it { expect(workflow_run).to be_valid }
+    end
+  end
 end
