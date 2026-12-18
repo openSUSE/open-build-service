@@ -203,6 +203,12 @@ sub set_repo_state {
   mkdir_p($gdst) unless -d $gdst;
   BSUtil::store("$gdst/.:schedulerstate", "$gdst/:schedulerstate", $newstate) unless BSUtil::identical($oldstate, $newstate);
   unlink("$gdst/:schedulerstate.dirty") if $state eq 'scheduling' || $state eq 'broken' || $state eq 'disabled';
+  $ctx->{'schedulerstate'} = $newstate;
+  # tell redis about state changes so that consumers know that the per-package
+  # states may be outdated if we could not even check the packages
+  if ($BSConfig::redisserver && (($oldstate->{'code'} || '') ne $state || (($oldstate->{'details'} || '') ne ($details || '')))) {
+    BSRedisnotify::updaterepostate("$ctx->{'prp'}/$myarch", $state, $details);
+  }
 }
 
 =head2 wipe - delete this repo
@@ -1515,7 +1521,8 @@ sub checkpkgs {
     }
     $redispackstatus ||= \%packstatus;
     $redispackerror ||= \%packerror;
-    BSRedisnotify::updateresult("$prp/$myarch", $redispackstatus, $redispackerror, \%building, $proj->{'scmsync'}, $proj->{'scminfo'});
+    my $repo_state = $ctx->{'schedulerstate'} || {};
+    BSRedisnotify::updateresult("$prp/$myarch", $redispackstatus, $redispackerror, \%building, $proj->{'scmsync'}, $proj->{'scminfo'}, $repo_state->{'code'}, $repo_state->{'details'});
   }
 
   # write lastcheck file if we spent more than 2 minutes

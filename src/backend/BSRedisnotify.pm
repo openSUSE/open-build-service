@@ -31,8 +31,15 @@ sub addforwardjob {
   BSUtil::ping("$notifyforwarddir/.ping") if $needping;
 }
 
+# the repository scheduler state is exported to the result hash as a
+# pseudo package field, similar to the _scmsync information
+sub repostatevalue {
+  my ($code, $details) = @_;
+  return "excluded:$code" . ($details ? ":$details" : '');
+}
+
 sub updateresult {
-  my ($prpa, $packstatus, $packerror, $jobs, $scmsync, $scminfo) = @_;
+  my ($prpa, $packstatus, $packerror, $jobs, $scmsync, $scminfo, $repocode, $repodetails) = @_;
   my @job = ('redis', 'updateresult', $prpa);
   for my $packid (sort keys %$packstatus) {
     my $code = $packstatus->{$packid};
@@ -41,6 +48,7 @@ sub updateresult {
   }
   push @job, '_scmsync', "excluded:$scmsync" if $scmsync;
   push @job, '_scminfo', "excluded:$scminfo" if $scmsync && $scminfo;
+  push @job, '_schedulerstate', repostatevalue($repocode, $repodetails) if $repocode;
   addforwardjob(@job);
 }
 
@@ -54,6 +62,13 @@ sub updateoneresult {
   my ($prpa, $packid, $codedetails, $job) = @_;
   my @job = ('redis', 'updateoneresult', $prpa, $packid, $codedetails);
   push @job, "scheduled:$job" if $job;
+  addforwardjob(@job);
+}
+
+sub updaterepostate {
+  my ($prpa, $code, $details) = @_;
+  return unless $code;
+  my @job = ('redis', 'updaterepostate', $prpa, repostatevalue($code, $details));
   addforwardjob(@job);
 }
 
