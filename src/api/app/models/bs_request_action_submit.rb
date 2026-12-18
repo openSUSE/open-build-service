@@ -182,14 +182,26 @@ class BsRequestActionSubmit < BsRequestAction
   def source_package_latest_local_version
     return if source_project_object&.anitya_distribution_name.blank?
 
-    source_package_object.latest_local_version&.version
+    package_latest_local_version(source_package_object)
   end
 
   # Get the current local version of the target package if anitya distribution is enabled
   def target_package_latest_local_version
     return if target_project_object&.anitya_distribution_name.blank?
 
-    target_package_object.latest_local_version&.version
+    package_latest_local_version(target_package_object)
+  end
+
+  private
+
+  # Returns the stored local version. When there is none yet, schedules a sync so it
+  # becomes available on subsequent calls, without querying the backend synchronously.
+  def package_latest_local_version(package)
+    return unless package
+
+    version = package.latest_local_version&.version
+    SyncLocalPackageVersionJob.request_for(package) if version.nil?
+    version
   end
 
   #### Alias of methods
