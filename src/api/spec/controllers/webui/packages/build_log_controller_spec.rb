@@ -51,5 +51,32 @@ RSpec.describe Webui::Packages::BuildLogController do
         expect(response.body).to include('only_in_the_backend')
       end
     end
+
+    context 'with the scmsync value of the project' do
+      render_views
+
+      before do
+        project.update!(scmsync: scmsync)
+        allow(Package).to receive(:what_depends_on).and_return([])
+        allow(Backend::Api::BuildResults::Status).to receive(:build_result).and_return(build_result)
+        get :live_build_log, params: { project: project, package: package, repository: repository, arch: 'x86_64' }
+      end
+
+      context 'when it is empty' do
+        let(:scmsync) { '' }
+
+        it 'shows the package tabs' do
+          expect(response.body).to include('scrollable-tabs')
+        end
+      end
+
+      context 'when it is a URL' do
+        let(:scmsync) { 'https://src.opensuse.org/pool/my_project' }
+
+        it 'does not show the package tabs' do
+          expect(response.body).not_to include('scrollable-tabs')
+        end
+      end
+    end
   end
 end
