@@ -33,6 +33,8 @@ class Webui::MonitorController < Webui::WebuiController
         workers[hostname]['_states'] ||= { 'idle' => 0, 'away' => 0, 'dead' => 0, 'down' => 0 }
         workers[hostname]['_states'][state] += 1 if workers[hostname]['_states'].key?(state)
         workers[hostname][subid] = id
+        workers[hostname]['_workerids'] ||= {}
+        workers[hostname]['_workerids'][subid] = "#{barch}:#{bid}"
       end
       @workers_sorted = {}
       @workers_sorted = workers.sort_by { |a| a[0] } if workers
@@ -77,6 +79,14 @@ class Webui::MonitorController < Webui::WebuiController
   end
 
   def old; end
+
+  def worker
+    @worker_id = params.expect(:worker)
+    @worker = Xmlhash.parse(Backend::Api::Worker.capability(@worker_id))
+  rescue Backend::NotFoundError
+    flash[:error] = "Could not find worker '#{@worker_id}'"
+    redirect_to monitor_path
+  end
 
   private
 

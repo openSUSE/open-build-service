@@ -32,8 +32,13 @@
             %span.badge.text-bg-warning.away-badge{ class: states['away'] > 0 ? '' : 'd-none' } away: #{states['away']}
             %span.badge.text-bg-danger.dead-badge{ class: states['dead'] > 0 ? '' : 'd-none' } dead: #{states['dead']}
             %span.badge.text-bg-danger.down-badge{ class: states['down'] > 0 ? '' : 'd-none' } down: #{states['down']}
+          - if hash['_workerids'].present?
+            .worker-capabilities.small
+              Capabilities:
+              - hash['_workerids'].each do |subid, worker_id|
+                = link_to(subid, monitor_worker_path(worker: worker_id), rel: 'nofollow')
           - hash.each do |subid, id|
-            - if subid != '_arch' && subid != '_states'
+            - if subid != '_arch' && subid != '_states' && subid != '_workerids'
               .monitorpb.worker-progress.d-none.position-relative.mt-1{ id: "p#{id}", data: { host: name } }
                 .progress
                   .progress-bar.progress-bar-striped{ 'aria-valuemax' => '100', 'aria-valuemin' => '0',

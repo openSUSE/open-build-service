@@ -1,0 +1,36 @@
+:ruby
+  @pagetitle = "Worker #{@worker_id}"
+  @metarobots = 'nofollow'
+  linux = @worker.get('linux')
+  hardware = @worker.get('hardware')
+.card
+  .card-body
+    %h3= @pagetitle
+    %dl.row
+      %dt.col-sm-3 Host architecture
+      %dd.col-sm-9= @worker['hostarch']
+      %dt.col-sm-3 Build architectures
+      %dd.col-sm-9= @worker.elements('buildarch').join(', ').presence || '-'
+      %dt.col-sm-3 Host labels
+      %dd.col-sm-9= @worker.elements('hostlabel').join(', ').presence || '-'
+      %dt.col-sm-3 Sandbox
+      %dd.col-sm-9= @worker['sandbox'].presence || '-'
+      %dt.col-sm-3 Linux kernel
+      %dd.col-sm-9= [linux['version'], linux['flavor']].compact.join(' ').presence || '-'
+      %dt.col-sm-3 Processors
+      %dd.col-sm-9= hardware['processors'].presence || '-'
+      %dt.col-sm-3 Parallel jobs
+      %dd.col-sm-9= hardware['jobs'].presence || '-'
+      %dt.col-sm-3 Memory
+      %dd.col-sm-9= hardware['memory'].present? ? "#{hardware['memory']} MB" : '-'
+      %dt.col-sm-3 Swap
+      %dd.col-sm-9= hardware['swap'].present? ? "#{hardware['swap']} MB" : '-'
+      %dt.col-sm-3 Disk
+      %dd.col-sm-9= hardware['disk'].present? ? "#{hardware['disk']} MB" : '-'
+    %h4 CPU flags
+    - flags = hardware.get('cpu').elements('flag')
+    - if flags.empty?
+      %p
+        %i No CPU flags reported
+    - else
+      %p.text-break= flags.join(' ')
