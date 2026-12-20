@@ -26,6 +26,7 @@ class User < ApplicationRecord
   has_many :comments, dependent: :destroy, inverse_of: :user
   has_many :status_messages, foreign_key: 'user_id', inverse_of: :creator
   has_many :tokens, class_name: 'Token', dependent: :destroy, inverse_of: :executor, foreign_key: :executor_id
+  has_many :user_ssh_keys, dependent: :destroy, inverse_of: :user
 
   has_and_belongs_to_many :shared_workflow_tokens,
                           class_name: 'Token::Workflow',
