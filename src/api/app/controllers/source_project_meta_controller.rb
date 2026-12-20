@@ -34,6 +34,18 @@ class SourceProjectMetaController < SourceController
   def update
     params[:user] = User.session.login
     begin
+      create_or_update_project
+    rescue ActiveRecord::RecordNotUnique
+      # A concurrent request created the project first: update it, as if it had existed
+      raise unless Project.exists_by_name(@project_name)
+
+      create_or_update_project
+    end
+    render_ok
+  end
+
+  def create_or_update_project
+    begin
       project = Project.get_by_name(@request_data['name'])
     rescue Project::UnknownObjectError
       project = nil
@@ -83,7 +95,6 @@ class SourceProjectMetaController < SourceController
       end
       project.store(comment: params[:comment])
     end
-    render_ok
   end
 
   def remove_repositories!(project, request_data, params)
