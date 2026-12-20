@@ -37,6 +37,12 @@ RSpec.describe SshPublicKey do
       expect { described_class.parse(line) }.to raise_error(described_class::InvalidKey)
     end
 
+    it 'rejects more than one key line' do
+      two_keys = [SshSignatureHelpers::ED25519_PUBLIC_KEY, SshSignatureHelpers::RSA_PUBLIC_KEY].join("\n")
+
+      expect { described_class.parse(two_keys) }.to raise_error(described_class::InvalidKey)
+    end
+
     it 'rejects a private key' do
       expect { described_class.parse('-----BEGIN OPENSSH PRIVATE KEY-----') }
         .to raise_error(described_class::InvalidKey)

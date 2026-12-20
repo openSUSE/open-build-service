@@ -47,7 +47,7 @@ class UserSshKey < ApplicationRecord
 
     self.public_key = parsed.to_s
     self.fingerprint = parsed.fingerprint
-    self.title = parsed.comment.presence || parsed.fingerprint if title.blank?
+    self.title = (parsed.comment.presence || parsed.fingerprint).truncate(255, omission: '') if title.blank?
   end
 
   def public_key_must_parse

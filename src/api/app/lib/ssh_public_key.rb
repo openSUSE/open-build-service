@@ -14,6 +14,8 @@ class SshPublicKey # rubocop:disable Metrics/ClassLength
   }.freeze
   RSA_DIGESTS = { 'rsa-sha2-256' => 'SHA256', 'rsa-sha2-512' => 'SHA512' }.freeze
   MINIMUM_RSA_BITS = 2048
+  MAXIMUM_RSA_BITS = 8192
+  MAXIMUM_RSA_EXPONENT_BITS = 256
 
   attr_reader :type, :blob, :comment
 
@@ -22,6 +24,8 @@ class SshPublicKey # rubocop:disable Metrics/ClassLength
   end
 
   def initialize(line)
+    raise InvalidKey, 'not an OpenSSH public key' if line.to_s.strip.match?(/\n.*\S/m)
+
     parts = line.to_s.strip.split(/\s+/, 3)
     @type, encoded, @comment = parts
     raise InvalidKey, 'not an OpenSSH public key' unless SUPPORTED_TYPES.include?(@type) && encoded.present?
@@ -86,7 +90,9 @@ class SshPublicKey # rubocop:disable Metrics/ClassLength
   def parse_rsa(reader)
     exponent = reader.read_mpint
     modulus = reader.read_mpint
-    raise InvalidKey, 'invalid rsa key' unless exponent >= 3 && exponent.odd? && modulus.num_bits >= MINIMUM_RSA_BITS && exponent < modulus
+    valid = exponent >= 3 && exponent.odd? && exponent.num_bits <= MAXIMUM_RSA_EXPONENT_BITS &&
+            modulus.num_bits.between?(MINIMUM_RSA_BITS, MAXIMUM_RSA_BITS) && exponent < modulus
+    raise InvalidKey, 'invalid rsa key' unless valid
 
     { exponent: exponent, modulus: modulus }
   end
