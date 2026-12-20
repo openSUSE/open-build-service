@@ -22,6 +22,18 @@ class SshPublicKey # rubocop:disable Metrics/ClassLength
   ED25519_ORDER = (2**252) + 27_742_317_777_372_353_535_851_937_790_883_648_493
   ED25519_D = (-121_665 * 121_666.pow(ED25519_PRIME - 2, ED25519_PRIME)) % ED25519_PRIME
   ED25519_SQRT_MINUS_ONE = 2.pow((ED25519_PRIME - 1) / 4, ED25519_PRIME)
+  # Primes up to 911: the small RSA factors to reject (below 752,
+  # NIST SP 800-89 partial validation) and the prime exponents a
+  # prime-power modulus of the maximum size can have.
+  SMALL_PRIMES = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97,
+                  101, 103, 107, 109, 113, 127, 131, 137, 139, 149, 151, 157, 163, 167, 173, 179, 181, 191, 193,
+                  197, 199, 211, 223, 227, 229, 233, 239, 241, 251, 257, 263, 269, 271, 277, 281, 283, 293, 307,
+                  311, 313, 317, 331, 337, 347, 349, 353, 359, 367, 373, 379, 383, 389, 397, 401, 409, 419, 421,
+                  431, 433, 439, 443, 449, 457, 461, 463, 467, 479, 487, 491, 499, 503, 509, 521, 523, 541, 547,
+                  557, 563, 569, 571, 577, 587, 593, 599, 601, 607, 613, 617, 619, 631, 641, 643, 647, 653, 659,
+                  661, 673, 677, 683, 691, 701, 709, 719, 727, 733, 739, 743, 751, 757, 761, 769, 773, 787, 797,
+                  809, 811, 821, 823, 827, 829, 839, 853, 857, 859, 863, 877, 881, 883, 887, 907, 911].freeze
+  MAXIMUM_RSA_SMALL_FACTOR = 752
 
   attr_reader :type, :blob, :comment
 
@@ -172,11 +184,87 @@ class SshPublicKey # rubocop:disable Metrics/ClassLength
   def parse_rsa(reader)
     exponent = reader.read_mpint
     modulus = reader.read_mpint
-    valid = exponent >= 3 && exponent.odd? && exponent.num_bits <= MAXIMUM_RSA_EXPONENT_BITS &&
-            modulus.odd? && modulus.num_bits.between?(MINIMUM_RSA_BITS, MAXIMUM_RSA_BITS) && exponent < modulus
-    raise InvalidKey, 'invalid rsa key' unless valid
+    raise InvalidKey, 'invalid rsa key' unless valid_rsa_key?(exponent, modulus)
 
     { exponent: exponent, modulus: modulus }
+  end
+
+  def valid_rsa_key?(exponent, modulus)
+    exponent >= 3 && exponent.odd? && exponent.num_bits <= MAXIMUM_RSA_EXPONENT_BITS &&
+      modulus.odd? && modulus.num_bits.between?(MINIMUM_RSA_BITS, MAXIMUM_RSA_BITS) && exponent < modulus &&
+      valid_rsa_modulus?(modulus)
+  end
+
+  # A prime modulus, one with a small factor, or a prime power lets
+  # anyone derive the private exponent from the public key alone
+  # (the factorisation is public), so signatures can be forged.
+  # Reject those classes (NIST SP 800-89 partial validation); a
+  # modulus that is a product of two large primes, as ssh-keygen
+  # generates, passes.
+  def valid_rsa_modulus?(modulus)
+    integer = modulus.to_i
+    return false if SMALL_PRIMES.any? { |prime| prime < MAXIMUM_RSA_SMALL_FACTOR && (integer % prime).zero? }
+    return false if probable_prime?(modulus)
+
+    !perfect_power?(integer)
+  end
+
+  # Miller-Rabin compositeness test with a few fixed bases. A prime
+  # modulus passes every base, so it is always rejected; a composite
+  # that passes every base is only over-rejected. OpenSSL's prime
+  # test is not used: it runs its full round count on a prime
+  # modulus, which makes registering one burn seconds of CPU.
+  def probable_prime?(modulus)
+    odd_part = modulus.to_i - 1
+    halvings = 0
+    while odd_part.even?
+      odd_part >>= 1
+      halvings += 1
+    end
+    [2, 3, 5, 7].all? { |base| miller_rabin_pass?(modulus, base, odd_part, halvings) }
+  end
+
+  def miller_rabin_pass?(modulus, base, odd_part, halvings)
+    value = OpenSSL::BN.new(base).mod_exp(odd_part.to_bn, modulus)
+    return true if value.one? || value == modulus - 1
+
+    (halvings - 1).times do
+      value = value.mod_sqr(modulus)
+      return true if value == modulus - 1
+    end
+    false
+  end
+
+  # A prime power p^k with k composite is also a prime power with a
+  # prime exponent, and p below the small-factor bound is already
+  # rejected above, which bounds the exponents to check.
+  def perfect_power?(integer)
+    maximum_exponent = integer.bit_length / 9
+    SMALL_PRIMES.any? do |exponent|
+      exponent <= maximum_exponent && integer_nth_root(integer, exponent)**exponent == integer
+    end
+  end
+
+  def integer_nth_root(integer, exponent)
+    root = nth_root_approximation(integer, exponent)
+    loop do
+      refined = (((exponent - 1) * root) + (integer / (root**(exponent - 1)))) / exponent
+      break if refined >= root
+
+      root = refined
+    end
+    root -= 1 while root**exponent > integer
+    root += 1 while (root + 1)**exponent <= integer
+    root
+  end
+
+  def nth_root_approximation(integer, exponent)
+    shift = [integer.bit_length - 53, 0].max
+    log2_root = (shift + Math.log2((integer >> shift).to_f)) / exponent
+    scaled = (2.0**(log2_root - log2_root.floor + 53)).to_i
+    approximation = log2_root.floor >= 53 ? scaled << (log2_root.floor - 53) : scaled >> (53 - log2_root.floor)
+    # Start above the root so the Newton iteration converges downwards.
+    approximation + (approximation >> 40) + 2
   end
 
   def parse_ecdsa(reader)

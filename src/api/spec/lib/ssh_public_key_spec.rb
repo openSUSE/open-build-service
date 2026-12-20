@@ -69,7 +69,30 @@ RSpec.describe SshPublicKey do
 
     it 'rejects an rsa key with an even modulus' do
       expect { described_class.parse(rsa_key_line((1 << 2047) + 2)) }.to raise_error(described_class::InvalidKey)
-      expect(described_class.parse(rsa_key_line((1 << 2047) + 3)).type).to eq('ssh-rsa')
+    end
+
+    # For these moduli anyone can derive the private exponent from
+    # the public key alone and forge signatures.
+    it 'rejects an rsa key with a prime modulus' do
+      expect { described_class.parse(rsa_key_line((1 << 2203) - 1)) }.to raise_error(described_class::InvalidKey)
+    end
+
+    it 'rejects an rsa key whose modulus has a small factor' do
+      expect { described_class.parse(rsa_key_line(3 * ((1 << 2203) - 1))) }.to raise_error(described_class::InvalidKey)
+      expect { described_class.parse(rsa_key_line(751 * ((1 << 2203) - 1))) }
+        .to raise_error(described_class::InvalidKey)
+    end
+
+    it 'rejects an rsa key whose modulus is a prime power' do
+      prime_power_moduli.each do |modulus|
+        expect { described_class.parse(rsa_key_line(modulus)) }.to raise_error(described_class::InvalidKey)
+      end
+    end
+
+    it 'rejects an ed25519 key outside the prime-order subgroup' do
+      # A subgroup point plus a small-order point.
+      point = '9657d47315b70ad512ef2a62daba60186d9fb7b75634fa547d2b631cba98832e'
+      expect { described_class.parse(ed25519_key_line(point)) }.to raise_error(described_class::InvalidKey)
     end
 
     it 'rejects an ecdsa key whose point is not on the curve' do
@@ -109,6 +132,12 @@ RSpec.describe SshPublicKey do
   def ed25519_key_line(point_hex)
     blob = SshWireFormat.encode_string('ssh-ed25519') + SshWireFormat.encode_string([point_hex].pack('H*'))
     "ssh-ed25519 #{Base64.strict_encode64(blob)}"
+  end
+
+  # Bases with no factor below 752, so these are rejected as prime
+  # powers rather than by the small-factor check.
+  def prime_power_moduli
+    [((1 << 1024) + 12_351)**2, ((1 << 683) + 12_353)**3, ((1 << 410) + 12_345)**5, 757**853]
   end
 
   def rsa_key_line(modulus)
