@@ -118,6 +118,35 @@ RSpec.describe Person::TokenController do
         expect(response).to have_http_status(:forbidden)
       end
     end
+
+    context 'authenticated with an SSH signature' do
+      subject { post :create, params: { login: user.login, operation: 'rebuild' }, format: :xml }
+
+      before do
+        create(:user_ssh_key, user: user)
+        login_with_ssh_signature(user)
+      end
+
+      it 'does not create a token' do
+        travel_to Time.zone.at(SshSignatureHelpers::SSH_SIGNATURE_CREATED) do
+          expect { subject }.not_to(change { user.tokens.count })
+        end
+        expect(response).to have_http_status(:forbidden)
+      end
+    end
+
+    context 'authenticated with a token' do
+      subject { post :create, params: { login: user.login, operation: 'rebuild' }, format: :xml }
+
+      before do
+        request.headers['HTTP_AUTHORIZATION'] = "Token #{user.tokens.first.string}"
+      end
+
+      it 'does not create a token' do
+        expect { subject }.not_to(change { user.tokens.count })
+        expect(response).to have_http_status(:unauthorized)
+      end
+    end
   end
 
   describe '#delete' do

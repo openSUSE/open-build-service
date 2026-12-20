@@ -55,6 +55,7 @@ class TriggerController < ApplicationController
 
   # AUTHENTICATION
   def set_token
+    self.authentication_method = :token
     @token = ::TriggerControllerService::TokenExtractor.new(request).call
     raise InvalidToken, 'No valid token found' unless @token
   end

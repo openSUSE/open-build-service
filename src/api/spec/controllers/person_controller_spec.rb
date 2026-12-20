@@ -68,6 +68,23 @@ RSpec.describe PersonController do
         expect(old_password_digest).not_to eq(user.reload.password_digest)
       end
     end
+
+    context 'when authenticated with an SSH signature' do
+      before do
+        logout
+        create(:user_ssh_key, user: user)
+        login_with_ssh_signature(user)
+        request.env['RAW_POST_DATA'] = 'password_has_changed'
+        travel_to Time.zone.at(SshSignatureHelpers::SSH_SIGNATURE_CREATED) do
+          post :post_userinfo, params: { login: user.login, cmd: 'change_password', format: :xml }
+        end
+      end
+
+      it 'does not change the password' do
+        expect(response).to have_http_status(:forbidden)
+        expect(old_password_digest).to eq(user.reload.password_digest)
+      end
+    end
   end
 
   describe 'PUT #put_userinfo' do
@@ -100,6 +117,21 @@ RSpec.describe PersonController do
       it "adds projects, requests and packages to user's watchlist" do
         expect(test_user.watched_items.count).to eq(3)
         expect(test_user.watched_items.collect(&:watchable)).to include(project, package, delete_request)
+      end
+    end
+
+    context 'when authenticated with an SSH signature' do
+      before do
+        create(:user_ssh_key, user: user)
+        login_with_ssh_signature(user)
+        travel_to Time.zone.at(SshSignatureHelpers::SSH_SIGNATURE_CREATED) do
+          put :put_userinfo, params: { login: user.login, format: :xml }, body: xml
+        end
+      end
+
+      it 'does not change the email address' do
+        expect(response).to have_http_status(:forbidden)
+        expect(user.reload.email).not_to eq('test-user@email.com')
       end
     end
   end
