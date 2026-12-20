@@ -1,0 +1,97 @@
+get:
+  summary: List the SSH keys of a person.
+  description: |
+    List the SSH keys registered by a person for SSH signature authentication.
+    Only the owner of the keys can list them.
+  security:
+    - basic_authentication: []
+    - ssh_signature_authentication: []
+  parameters:
+    - $ref: '../components/parameters/login.yaml'
+  responses:
+    '200':
+      description: OK. The request has succeeded.
+      content:
+        application/xml; charset=utf-8:
+          schema:
+            $ref: '../components/schemas/api_response.yaml'
+          example:
+            count: 1
+            entry:
+              - id: 3
+                title: Workstation
+                fingerprint: SHA256:dj7O0zDqXMYc7f4gvzbFpOOkgm+bwYx0oM9hfgIhCro
+                public_key: ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFZZxOmQHITLuZppE2buzvigZbeMBvKKK0CbsCw/C8RO
+    '401':
+      $ref: '../components/responses/unauthorized.yaml'
+    '403':
+      description: Forbidden.
+      content:
+        application/xml; charset=utf-8:
+          schema:
+            $ref: '../components/schemas/api_response.yaml'
+          example:
+            code: index_user_ssh_key_not_authorized
+            summary: 'You are not authorized to index this UserSshKey.'
+  tags:
+    - Person
+
+post:
+  summary: Register an SSH key for a person.
+  description: |
+    Register a public SSH key for SSH signature authentication.
+    Only the owner can register keys, and only with password or
+    session authentication: a request authenticated with a token
+    or an SSH signature cannot create further credentials.
+  security:
+    - basic_authentication: []
+  parameters:
+    - $ref: '../components/parameters/login.yaml'
+    - in: query
+      name: title
+      schema:
+        type: string
+      description: |
+        Title of the key. It helps to identify a key from the rest of the keys of a user.
+        Defaults to the comment of the public key.
+      example: Workstation
+    - in: query
+      name: public_key
+      schema:
+        type: string
+      required: true
+      description: |
+        The OpenSSH public key line, as in ~/.ssh/id_ed25519.pub.
+      example: ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFZZxOmQHITLuZppE2buzvigZbeMBvKKK0CbsCw/C8RO user@host
+  responses:
+    '200':
+      description: OK. The request has succeeded.
+      content:
+        application/xml; charset=utf-8:
+          schema:
+            $ref: '../components/schemas/api_response.yaml'
+          example:
+            code: ok
+            summary: Ok
+    '400':
+      description: Bad Request.
+      content:
+        application/xml; charset=utf-8:
+          schema:
+            $ref: '../components/schemas/api_response.yaml'
+          example:
+            code: invalid_ssh_key
+            summary: 'Failed to create SSH key: Public key is not a supported OpenSSH public key.'
+    '401':
+      $ref: '../components/responses/unauthorized.yaml'
+    '403':
+      description: Forbidden.
+      content:
+        application/xml; charset=utf-8:
+          schema:
+            $ref: '../components/schemas/api_response.yaml'
+          example:
+            code: password_or_session_auth_required
+            summary: 'This action requires password or session authentication.'
+  tags:
+    - Person

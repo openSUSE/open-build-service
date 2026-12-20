@@ -427,6 +427,8 @@ scope :my do
   end
 
   resources :canned_responses, controller: 'webui/users/canned_responses', only: %i[index create edit update destroy], constraints: cons
+
+  resources :ssh_keys, controller: 'webui/users/ssh_keys', only: %i[index new create edit update destroy]
 end
 
 get 'home', to: 'webui/webui#home', as: :home

@@ -1,0 +1,26 @@
+- @pagetitle = 'Add SSH Key'
+
+.card
+  .card-body
+    %h3.mb-3= @pagetitle
+
+    .row
+      .col-12.col-md-10.col-lg-8
+        = form_with(model: @ssh_key, url: ssh_keys_path, method: :post, local: true) do |f|
+          .row
+            .col
+              .mb-3
+                = f.label(:title, 'Title:', class: 'col-form-label')
+                = f.text_field(:title, class: 'form-control', placeholder: 'Eg: Workstation', maxlength: 255)
+                .form-text.text-muted
+                  Optional: a name to identify this key. Defaults to the key comment.
+              .mb-3
+                = f.label(:public_key, 'Public Key:', class: 'col-form-label')
+                = f.text_area(:public_key, class: 'form-control', rows: 4, required: true,
+                              placeholder: 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAI... user@host')
+                .form-text.text-muted
+                  Paste the contents of your public key file, for example ~/.ssh/id_ed25519.pub.
+                  Never paste a private key.
+          .actions
+            = link_to('Cancel', ssh_keys_path, title: 'Cancel', class: 'btn btn-outline-secondary px-4 me-3 mt-3 mt-sm-0')
+            = f.submit('Add', class: 'btn btn-primary px-4 mt-3 mt-sm-0')
