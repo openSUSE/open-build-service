@@ -47,7 +47,7 @@ class Issue < ApplicationRecord
   end
 
   def fetch_issues
-    IssueTrackerFetchIssuesJob.perform_later(issue_tracker.id)
+    IssueTrackerFetchIssuesJob.perform_later(issue_tracker.id, [id])
   end
 
   def fetch_updates
