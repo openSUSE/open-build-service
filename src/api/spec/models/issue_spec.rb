@@ -15,6 +15,24 @@ RSpec.describe Issue do
     end
   end
 
+  describe 'after create' do
+    let!(:issue_tracker) { create(:issue_tracker) }
+
+    before do
+      ActiveJob::Base.queue_adapter = :test
+    end
+
+    after do
+      ActiveJob::Base.queue_adapter = :inline
+    end
+
+    it 'enqueues a job to fetch only the new issue' do
+      issue = nil
+      expect { issue = create(:issue, issue_tracker: issue_tracker) }.to have_enqueued_job(IssueTrackerFetchIssuesJob)
+      expect(IssueTrackerFetchIssuesJob).to have_been_enqueued.with(issue_tracker.id, [issue.id])
+    end
+  end
+
   describe 'name_validation' do
     let(:issue_tracker) { create(:issue_tracker) }
     let(:issue_tracker_v1) { create(:issue_tracker, name: 'v1_tracker', regex: '([BD]-[\d]+)', label: '(B-@@@)') }
