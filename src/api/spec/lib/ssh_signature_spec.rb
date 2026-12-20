@@ -24,6 +24,14 @@ RSpec.describe SshSignature do
       expect(described_class.verify(SshSignatureHelpers::RSA_PUBLIC_KEY, SshSignatureHelpers::ED25519_SIGNATURE, created: SshSignatureHelpers::SSH_SIGNATURE_CREATED)).to be(false)
     end
 
+    # R is the base point and S is 1, so this verifies for the
+    # identity public key without any private key. The key must be
+    # rejected instead of the signature being accepted.
+    it 'rejects a forged signature for the identity ed25519 key' do
+      expect(described_class.verify(identity_ed25519_key, forged_identity_signature,
+                                    created: SshSignatureHelpers::SSH_SIGNATURE_CREATED)).to be(false)
+    end
+
     it 'rejects malformed signatures' do
       ['', 'not!base64', Base64.strict_encode64('garbage')].each do |signature|
         expect(described_class.verify(SshSignatureHelpers::ED25519_PUBLIC_KEY, signature, created: SshSignatureHelpers::SSH_SIGNATURE_CREATED)).to be(false)
@@ -61,5 +69,16 @@ RSpec.describe SshSignature do
         expect(described_class.parse_authorization(header)).to be_nil
       end
     end
+  end
+
+  def identity_ed25519_key
+    'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA'
+  end
+
+  def forged_identity_signature
+    [
+      'U1NIU0lHAAAAAQAAADMAAAALc3NoLWVkMjU1MTkAAAAgAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAUVXNlIHlvdXIgT0JTIGFjY291bnQAAAAAAAAABnNoYTUxMgAA',
+      'AFMAAAALc3NoLWVkMjU1MTkAAABAWGZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmYBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=='
+    ].join
   end
 end

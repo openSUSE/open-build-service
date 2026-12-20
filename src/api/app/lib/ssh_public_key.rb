@@ -16,6 +16,12 @@ class SshPublicKey # rubocop:disable Metrics/ClassLength
   MINIMUM_RSA_BITS = 2048
   MAXIMUM_RSA_BITS = 8192
   MAXIMUM_RSA_EXPONENT_BITS = 256
+  # Ed25519 field prime, prime subgroup order and curve constant
+  # (RFC 8032 section 5.1), for public key validation below.
+  ED25519_PRIME = (2**255) - 19
+  ED25519_ORDER = (2**252) + 27_742_317_777_372_353_535_851_937_790_883_648_493
+  ED25519_D = (-121_665 * 121_666.pow(ED25519_PRIME - 2, ED25519_PRIME)) % ED25519_PRIME
+  ED25519_SQRT_MINUS_ONE = 2.pow((ED25519_PRIME - 1) / 4, ED25519_PRIME)
 
   attr_reader :type, :blob, :comment
 
@@ -82,16 +88,92 @@ class SshPublicKey # rubocop:disable Metrics/ClassLength
 
   def parse_ed25519(reader)
     key = reader.read_string
-    raise InvalidKey, 'invalid ed25519 key' unless key.bytesize == 32
+    raise InvalidKey, 'invalid ed25519 key' unless key.bytesize == 32 && valid_ed25519_point?(key)
 
     { key: key }
+  end
+
+  # OpenSSL accepts any 32 bytes as an ed25519 public key, including
+  # the identity and other small-order points, for which signatures
+  # can be forged without a private key. Only accept the keys
+  # ssh-keygen generates: a canonical encoding (y < p) of a
+  # non-identity point in the prime-order subgroup. That also
+  # rejects points that are not on the curve at all. Signature
+  # verification itself stays with OpenSSL; this only validates the
+  # registered key.
+  def valid_ed25519_point?(key)
+    point = decode_ed25519_point(key)
+    return false unless point
+    return false if point[0].zero? && point[1] == 1
+
+    ed25519_identity?(ed25519_multiply(point, ED25519_ORDER))
+  end
+
+  # Decodes the compressed point form (RFC 8032 section 5.1.3) to
+  # [x, y], or nil for a non-canonical encoding or a y coordinate
+  # with no point on the curve.
+  def decode_ed25519_point(key)
+    sign = key.getbyte(31) >> 7
+    y = key.bytes.reverse.reduce(0) { |value, byte| (value << 8) | byte } & ((1 << 255) - 1)
+    return if y >= ED25519_PRIME
+
+    x = ed25519_x_coordinate(y)
+    x = ed25519_apply_sign(x, sign) if x
+    [x, y] if x
+  end
+
+  def ed25519_apply_sign(x_coordinate, sign)
+    return if x_coordinate.zero? && sign == 1
+
+    x_coordinate.odd? == (sign == 1) ? x_coordinate : ED25519_PRIME - x_coordinate
+  end
+
+  # Recovers x from y via the curve equation, or nil when y has no
+  # point on the curve.
+  def ed25519_x_coordinate(y_coordinate)
+    denominator = ((ED25519_D * y_coordinate * y_coordinate) + 1) % ED25519_PRIME
+    return if denominator.zero?
+
+    x_squared = ((y_coordinate * y_coordinate) - 1) * denominator.pow(ED25519_PRIME - 2, ED25519_PRIME) % ED25519_PRIME
+    x = x_squared.pow((ED25519_PRIME + 3) / 8, ED25519_PRIME)
+    x = (x * ED25519_SQRT_MINUS_ONE) % ED25519_PRIME unless (((x * x) - x_squared) % ED25519_PRIME).zero?
+    x if (((x * x) - x_squared) % ED25519_PRIME).zero?
+  end
+
+  # Scalar multiplication in extended coordinates (x, y, x*y, 1),
+  # used only for the subgroup check above.
+  def ed25519_multiply(point, scalar)
+    result = [0, 1, 0, 1]
+    addend = [point[0], point[1], (point[0] * point[1]) % ED25519_PRIME, 1]
+    while scalar.positive?
+      result = ed25519_add(result, addend) if scalar.odd?
+      addend = ed25519_add(addend, addend)
+      scalar >>= 1
+    end
+    result
+  end
+
+  def ed25519_add(point, other)
+    a = ((point[1] - point[0]) * (other[1] - other[0])) % ED25519_PRIME
+    b = ((point[1] + point[0]) * (other[1] + other[0])) % ED25519_PRIME
+    c = (2 * ED25519_D * point[2] * other[2]) % ED25519_PRIME
+    d = (2 * point[3] * other[3]) % ED25519_PRIME
+    e = (b - a) % ED25519_PRIME
+    f = (d - c) % ED25519_PRIME
+    g = (d + c) % ED25519_PRIME
+    h = (b + a) % ED25519_PRIME
+    [(e * f) % ED25519_PRIME, (g * h) % ED25519_PRIME, (e * h) % ED25519_PRIME, (f * g) % ED25519_PRIME]
+  end
+
+  def ed25519_identity?(point)
+    point[0].zero? && point[1] == point[3]
   end
 
   def parse_rsa(reader)
     exponent = reader.read_mpint
     modulus = reader.read_mpint
     valid = exponent >= 3 && exponent.odd? && exponent.num_bits <= MAXIMUM_RSA_EXPONENT_BITS &&
-            modulus.num_bits.between?(MINIMUM_RSA_BITS, MAXIMUM_RSA_BITS) && exponent < modulus
+            modulus.odd? && modulus.num_bits.between?(MINIMUM_RSA_BITS, MAXIMUM_RSA_BITS) && exponent < modulus
     raise InvalidKey, 'invalid rsa key' unless valid
 
     { exponent: exponent, modulus: modulus }
