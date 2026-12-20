@@ -1,0 +1,61 @@
+- @pagetitle = 'SSH Keys'
+
+.card
+  .card-body
+    %h3= @pagetitle
+    %p
+      SSH keys registered here can authenticate API requests with an SSH signature,
+      for example from osc or geectl, without sending your password.
+    .text-center.mb-2= page_entries_info(@ssh_keys)
+    - if @ssh_keys.count.positive?
+      %ul.list-group.list-group-flush#ssh-keys
+        - @ssh_keys.each do |ssh_key|
+          %li.list-group-item
+            .d-flex.justify-content-between.align-items-start
+              %div
+                %strong= ssh_key.title
+                %div
+                  %code= ssh_key.fingerprint
+                - if ssh_key.last_used_at
+                  .text-muted.small
+                    Last used:
+                    = ssh_key.last_used_at
+              %div
+                = link_to(edit_ssh_key_path(ssh_key), title: 'Edit SSH Key', class: 'nav-link p-1 d-inline') do
+                  %i.fas.fa-edit
+                  Edit
+                = link_to '#', title: 'Delete SSH Key', class: 'nav-link p-1 d-inline',
+                  data: { 'bs-toggle': 'modal', 'bs-target': '#delete-ssh-key-modal',
+                          ssh_key_title: ssh_key.title, action: ssh_key_path(ssh_key) } do
+                  %i.fas.fa-times-circle.text-danger
+                  Delete
+    .pt-4
+      = link_to new_ssh_key_path do
+        %i.fas.fa-plus-circle.text-primary
+        Add SSH Key
+
+= paginate @ssh_keys, views_prefix: 'webui'
+
+.modal.fade#delete-ssh-key-modal{ tabindex: -1, role: 'dialog', aria: { labelledby: 'delete-ssh-key-modal-label', hidden: true } }
+  .modal-dialog.modal-dialog-centered{ role: 'document' }
+    .modal-content
+      .modal-header
+        %h5.modal-title#delete-ssh-key-modal-label Do you really want to delete this SSH key?
+      .modal-body
+        %p
+          Please confirm that you want to delete the SSH key
+          = surround "'" do
+            %span#ssh-key-title
+        = form_tag nil, method: :delete do
+          .modal-footer
+            %a.btn.btn-sm.btn-outline-secondary.px-4{ data: { 'bs-dismiss': 'modal' } }
+              Cancel
+            %input.btn.btn-sm.btn-danger.px-4{ type: 'submit', name: 'commit', value: 'Delete', data: { disable: { with: 'Delete' } } }
+
+- content_for :ready_function do
+  :plain
+    $('#delete-ssh-key-modal').on('show.bs.modal', function (event) {
+      var link = $(event.relatedTarget);
+      $(this).find('#ssh-key-title').text(link.data('ssh-key-title'));
+      $(this).find('form').attr('action', link.data('action'));
+    })

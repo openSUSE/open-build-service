@@ -71,6 +71,65 @@ RSpec.describe ApplicationController do # rubocop:disable RSpec/SpecFilePathForm
     end
   end
 
+  context 'ssh signature auth' do
+    let!(:user) { create(:confirmed_user, login: 'hans') }
+    let!(:ssh_key) { create(:user_ssh_key, user: user) }
+
+    before do
+      login_with_ssh_signature(user)
+    end
+
+    describe '#extract_user' do
+      it 'authenticates the user' do
+        travel_to Time.zone.at(SshSignatureHelpers::SSH_SIGNATURE_CREATED) do
+          subject
+        end
+        expect(User.session).to eq(user)
+      end
+
+      it 'stamps the key as used' do
+        travel_to Time.zone.at(SshSignatureHelpers::SSH_SIGNATURE_CREATED) do
+          subject
+        end
+        expect(ssh_key.reload.last_used_at).to be_present
+      end
+
+      it 'rejects an expired signature' do
+        travel_to Time.zone.at(SshSignatureHelpers::SSH_SIGNATURE_CREATED + 301) do
+          subject
+        end
+        expect(User.session).to be_nil
+      end
+
+      it 'rejects a signature for another namespace' do
+        login_with_ssh_signature(user, signature: SshSignatureHelpers::ED25519_WRONG_NAMESPACE_SIGNATURE)
+        travel_to Time.zone.at(SshSignatureHelpers::SSH_SIGNATURE_CREATED) do
+          subject
+        end
+        expect(User.session).to be_nil
+      end
+
+      it 'rejects a signature from an unregistered key' do
+        ssh_key.destroy
+        travel_to Time.zone.at(SshSignatureHelpers::SSH_SIGNATURE_CREATED) do
+          subject
+        end
+        expect(User.session).to be_nil
+      end
+    end
+  end
+
+  describe 'authentication challenge' do
+    before do
+      allow(Configuration).to receive(:anonymous).and_return(false)
+    end
+
+    it 'offers basic and signature authentication' do
+      expect(subject.headers['WWW-Authenticate'])
+        .to eq('basic realm="API login", Signature realm="Use your OBS account",headers="(created)"')
+    end
+  end
+
   describe '#check_user_state' do
     let!(:user) { create(:user) }
 

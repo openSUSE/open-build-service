@@ -3,6 +3,7 @@ class Webui::UsersController < Webui::WebuiController
 
   skip_before_action :check_anonymous_access, only: :create
   before_action :require_login, except: %i[show new create tokens autocomplete]
+  before_action :require_password_or_session_auth, only: %i[update destroy change_password rss_secret]
   before_action :require_admin, only: %i[index edit destroy]
   before_action :check_displayed_user, only: %i[show edit censor update destroy edit_account update_color_theme]
   before_action :role_titles, only: %i[show edit_account update]

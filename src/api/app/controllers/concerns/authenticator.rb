@@ -1,6 +1,8 @@
 module Authenticator
   extend ActiveSupport::Concern
 
+  include CredentialManagementGuard
+
   included do
     before_action :set_anonymous_user
     before_action :extract_user
@@ -9,19 +11,16 @@ module Authenticator
     before_action :track_user_login
   end
 
+  # How the current user authenticated: :session, :password,
+  # :proxy, :ssh_signature, :token, or nil when anonymous.
+  attr_reader :authentication_method
+
   def set_anonymous_user
     User.session = User.find_nobody!
   end
 
   def extract_user
-    user = if ::Configuration.proxy_auth_mode_enabled?
-             find_or_create_proxy_user
-           elsif request.session[:login] # Webui Session Auth
-             User.find_by!(login: request.session[:login])
-           elsif authorization_headers.present? # API Basic Auth
-             basic_auth_info = basic_auth
-             User.find_with_credentials(basic_auth_info[:login], basic_auth_info[:password])
-           end
+    user, @authentication_method = RequestAuthenticator.new(request).call
 
     return unless user
 
@@ -76,45 +75,7 @@ module Authenticator
     User.session.mark_login!
   end
 
-  private
+  protected
 
-  # In proxy_auth_mode there is no need to authenticate the user from the credentials, the proxy did that.
-  # If the proxy passes the X_USERNAME header we just find_or_create the User.
-  def find_or_create_proxy_user
-    return unless request.env['HTTP_X_USERNAME']
-
-    user = User.for_ichain_username(request.env['HTTP_X_USERNAME'],
-                                    { email: request.env['HTTP_X_EMAIL'],
-                                      firstname: request.env['HTTP_X_FIRSTNAME'],
-                                      lastname: request.env['HTTP_X_LASTNAME'] })
-    raise RegistrationDisabledError unless user
-
-    user
-  end
-
-  def basic_auth
-    return {} if authorization_headers.blank?
-
-    login = nil
-    password = nil
-
-    if authorization_headers[0] == 'Basic'
-      login, password = Base64.decode64(authorization_headers[1]).split(':', 2)[0..1]
-    else
-      Rails.logger.debug { "Unsupported authentication string '#{authorization_headers[0]}' received." }
-    end
-    { login: login, password: password }.compact
-  end
-
-  def authorization_headers
-    # 1. try to get it where mod_rewrite might have put it
-    # 2. for Apache/mod_fastcgi with -pass-header Authorization
-    # 3. regular location
-    %w[X-HTTP_AUTHORIZATION Authorization HTTP_AUTHORIZATION].each do |header|
-      return request.env[header].to_s.split if request.env.key?(header)
-    end
-    Rails.logger.debug 'No authentication header was received.'
-
-    []
-  end
+  attr_writer :authentication_method
 end
