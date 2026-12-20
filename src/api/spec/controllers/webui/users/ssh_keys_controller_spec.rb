@@ -3,12 +3,37 @@ RSpec.describe Webui::Users::SshKeysController do
   let!(:ssh_key) { create(:user_ssh_key, user: user) }
 
   describe 'GET #index' do
+    render_views
+
     before do
       login user
       get :index
     end
 
     it { expect(assigns(:ssh_keys)).to eq([ssh_key]) }
+    it { expect(response.body).to include(ssh_key.fingerprint) }
+  end
+
+  describe 'GET #new' do
+    render_views
+
+    before do
+      login user
+      get :new
+    end
+
+    it { expect(response).to have_http_status(:success) }
+  end
+
+  describe 'GET #edit' do
+    render_views
+
+    before do
+      login user
+      get :edit, params: { id: ssh_key.id }
+    end
+
+    it { expect(response.body).to include(ssh_key.fingerprint) }
   end
 
   describe 'POST #create' do
