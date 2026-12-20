@@ -29,12 +29,15 @@ RSpec.describe 'Assignments', :vcr do
   end
 
   describe 'creating an assignment for a package' do
-    before { assignee }
-
-    it 'creates an assignment for the package' do
+    before do
+      assignee
       visit package_show_path(user.home_project, package)
       click_button('Assign someone')
+    end
+
+    it 'creates an assignment for the package' do
       fill_in('assignments_search', with: 'mal')
+      first('.ui-menu-item-wrapper').click
       click_button('Assign')
       expect(page).to have_text('Assigned to:')
     end
