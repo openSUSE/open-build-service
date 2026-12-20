@@ -508,6 +508,23 @@ RSpec.describe Project, :vcr do
 
       it { expect(Project).to be_deleted(project.name) }
     end
+
+    context 'when a repository of the project is a release target of another project' do
+      let(:admin_user) { create(:admin_user, login: 'Admin') }
+      let(:other_project) { create(:project, name: 'openSUSE_41:Staging') }
+      let(:other_repository) { create(:repository, name: 'staging', project: other_project) }
+      let(:repository) { create(:repository, name: 'images', project: project) }
+      let!(:incoming_release_target) { create(:release_target, repository: other_repository, target_repository: repository) }
+
+      before do
+        create(:release_target, repository: repository, target_repository: create(:repository, name: 'released', project: other_project))
+        login admin_user
+        project.destroy!
+      end
+
+      it { expect(Project.exists?(name: project.name)).to be(false) }
+      it { expect(incoming_release_target.reload.target_repository).to eq(Repository.deleted_instance) }
+    end
   end
 
   describe '#render_relationships' do
