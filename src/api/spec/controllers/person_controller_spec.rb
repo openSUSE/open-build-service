@@ -85,6 +85,24 @@ RSpec.describe PersonController do
         expect(old_password_digest).to eq(user.reload.password_digest)
       end
     end
+
+    context 'when authenticated with an SSH signature and the default Accept header' do
+      before do
+        logout
+        create(:user_ssh_key, user: user)
+        login_with_ssh_signature(user)
+        request.headers['Accept'] = '*/*'
+        request.env['RAW_POST_DATA'] = 'password_has_changed'
+        travel_to Time.zone.at(SshSignatureHelpers::SSH_SIGNATURE_CREATED) do
+          post :post_userinfo, params: { login: user.login, cmd: 'change_password' }
+        end
+      end
+
+      it 'refuses as XML, not a redirect' do
+        expect(response).to have_http_status(:forbidden)
+        expect(response.media_type).to eq('application/xml')
+      end
+    end
   end
 
   describe 'PUT #put_userinfo' do

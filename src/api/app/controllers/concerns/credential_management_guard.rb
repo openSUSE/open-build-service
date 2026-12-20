@@ -18,14 +18,20 @@ module CredentialManagementGuard
     return if User.session && CREDENTIAL_MANAGEMENT_METHODS.include?(authentication_method)
 
     message = 'This action requires password or session authentication.'
-    respond_to do |format|
-      format.html do
-        flash[:error] = message
-        redirect_back_or_to root_path
+    if controller_path.start_with?('webui/')
+      respond_to do |format|
+        format.html do
+          flash[:error] = message
+          redirect_back_or_to root_path
+        end
+        format.json { render json: { errorcode: 'password_or_session_auth_required', summary: message }, status: :forbidden }
+        format.js { render json: { error: message }, status: :forbidden }
       end
-      format.xml { render_error status: 403, errorcode: 'password_or_session_auth_required', message: message }
-      format.json { render json: { errorcode: 'password_or_session_auth_required', summary: message }, status: :forbidden }
-      format.js { render json: { error: message }, status: :forbidden }
+    else
+      # API clients must never be redirected to the web UI: with the
+      # default Accept: */* the HTML format would win negotiation.
+      request.format = :xml
+      render_error status: 403, errorcode: 'password_or_session_auth_required', message: message
     end
   end
 end

@@ -52,6 +52,29 @@ RSpec.describe Person::SshKeysController do
       expect(response).to have_http_status(:forbidden)
     end
 
+    context 'with a signature and the default Accept header' do
+      before do
+        request.headers['Accept'] = '*/*'
+        travel_to Time.zone.at(SshSignatureHelpers::SSH_SIGNATURE_CREATED) do
+          login_with_ssh_signature(user)
+          post :create, params: { login: user.login, title: 'workstation', public_key: SshSignatureHelpers::RSA_PUBLIC_KEY }
+        end
+      end
+
+      it 'refuses as XML, not a redirect' do
+        expect(response).to have_http_status(:forbidden)
+        expect(response.media_type).to eq('application/xml')
+      end
+
+      it 'does not create a key' do
+        expect(user.user_ssh_keys.count).to eq(1)
+      end
+
+      it 'sets the guard error code' do
+        expect(response.header['X-Opensuse-Errorcode']).to eq('password_or_session_auth_required')
+      end
+    end
+
     it 'refuses a request authenticated with a token' do
       token = create(:service_token, executor: user)
       request.headers['HTTP_AUTHORIZATION'] = "Token #{token.string}"
