@@ -218,6 +218,20 @@ namespace :dev do
 
       # Other special projects and packages
       create(:project, name: 'linked_project', link_to: home_admin)
+
+      # Package inherited by linked_project with local and upstream versions, shown in the Inherited Packages tab
+      home_admin.update_columns(anitya_distribution_name: 'openSUSE') # rubocop:disable Rails/SkipsModelValidations
+      aut = create(:package_with_file, name: 'aut', project: home_admin)
+      create(:package_version_local, package: aut, version: '4.0')
+      create(:package_version_upstream, package: aut, version: '5.0')
+
+      # Set up devel:libs with aut package for testing devel_version_if_different
+      devel_libs = RakeSupport.find_or_create_project('devel:libs', admin)
+      devel_libs.update_columns(anitya_distribution_name: 'openSUSE') # rubocop:disable Rails/SkipsModelValidations
+      aut_devel = create(:package_with_file, name: 'aut', project: devel_libs)
+      create(:package_version_local, package: aut_devel, version: '5.0')
+      aut.update(develpackage: aut_devel)
+
       create(:multibuild_package, project: home_admin, name: 'multibuild_package')
       create(:package_with_link, project: home_admin, name: 'linked_package')
       create(:package_with_remote_link, project: home_admin, name: 'remotely_linked_package', remote_project_name: 'openSUSE.org:openSUSE:Factory', remote_package_name: 'aaa_base')

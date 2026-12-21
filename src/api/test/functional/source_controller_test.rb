@@ -2144,7 +2144,7 @@ class SourceControllerTest < ActionDispatch::IntegrationTest
     login_tom
     post '/source/SourceprotectedProject/pack?oproject=kde4&opackage=kdelibs&cmd=diff'
     assert_response :forbidden
-    assert_xml_tag tag: 'status', attributes: { code: 'source_access_package_not_authorized' }
+    assert_xml_tag tag: 'status', attributes: { code: 'source_access_no_permission' }
     # reverse
     post '/source/kde4/kdelibs?oproject=SourceprotectedProject&opackage=pack&cmd=diff'
     assert_response :forbidden

@@ -323,9 +323,9 @@ class Package < ApplicationRecord
   end
 
   def check_source_access!
-    return if check_source_access?
+    return true if check_source_access?
 
-    raise ReadSourceAccessError, "#{project.name}/#{name}"
+    raise ReadSourceAccessError, "Source Access not allowed: #{project.name}/#{name}"
   end
 
   def locked?
@@ -697,6 +697,18 @@ class Package < ApplicationRecord
     return if pkg == self
 
     pkg
+  end
+
+  # returns the devel package's version if it differs from this package's version
+  def devel_version_if_different
+    local_version = latest_local_version&.version
+    return if local_version.blank?
+
+    devel_version = develpackage&.latest_local_version&.version
+    return if devel_version.blank?
+    return if devel_version == local_version
+
+    devel_version
   end
 
   # delivers always a package
@@ -1337,6 +1349,13 @@ class Package < ApplicationRecord
 
     base = BsRequest.left_outer_joins(:bs_request_actions, :reviews)
     base.where(id: review_ids).or(base.where(id: action_ids)).distinct
+  end
+
+  def accepts_requests?
+    return false if find_attribute('OBS', 'RejectRequests')
+    return false if project.find_attribute('OBS', 'RejectRequests')
+
+    true
   end
 
   private

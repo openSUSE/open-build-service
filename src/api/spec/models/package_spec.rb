@@ -851,4 +851,44 @@ RSpec.describe Package, :vcr do
 
     it { expect(package.bs_requests).to contain_exactly(incoming_request, outgoing_request, request_with_review) }
   end
+
+  describe '#devel_version_if_different' do
+    let(:devel_package) { create(:package, name: 'devel') }
+
+    context 'when devel package has a different version' do
+      let(:package) { create(:package, name: 'base', develpackage: devel_package) }
+      let!(:local_version) { create(:package_version_local, package: package, version: '1.0') }
+      let!(:devel_version) { create(:package_version_local, package: devel_package, version: '2.0') }
+
+      it { expect(package.devel_version_if_different).to eq('2.0') }
+    end
+
+    context 'when devel package has the same version' do
+      let(:package) { create(:package, name: 'base', develpackage: devel_package) }
+      let!(:local_version) { create(:package_version_local, package: package, version: '1.0') }
+      let!(:devel_version) { create(:package_version_local, package: devel_package, version: '1.0') }
+
+      it { expect(package.devel_version_if_different).to be_nil }
+    end
+
+    context 'when devel package has no local version' do
+      let(:package) { create(:package, name: 'base', develpackage: devel_package) }
+      let!(:local_version) { create(:package_version_local, package: package, version: '1.0') }
+
+      it { expect(package.devel_version_if_different).to be_nil }
+    end
+
+    context 'when package has no devel package' do
+      let(:package) { create(:package, name: 'base') }
+
+      it { expect(package.devel_version_if_different).to be_nil }
+    end
+
+    context 'when package has no local version' do
+      let(:package) { create(:package, name: 'base', develpackage: devel_package) }
+      let!(:devel_version) { create(:package_version_local, package: devel_package, version: '2.0') }
+
+      it { expect(package.devel_version_if_different).to be_nil }
+    end
+  end
 end

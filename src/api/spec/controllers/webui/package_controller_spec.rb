@@ -741,4 +741,51 @@ RSpec.describe Webui::PackageController, :vcr do
       end
     end
   end
+
+  describe 'GET #index' do
+    let(:datatable_params) do
+      {
+        project: source_project.name, draw: 1, start: 0, length: 25,
+        columns: {
+          '0' => { data: 'name', searchable: true, orderable: true, search: { value: '', regex: false } },
+          '1' => { data: 'version', searchable: true, orderable: false, search: { value: '', regex: false } },
+          '2' => { data: 'changed', searchable: false, orderable: true, search: { value: '', regex: false } }
+        },
+        order: { '0' => { column: 0, dir: 'asc' } },
+        search: { value: '', regex: false }
+      }
+    end
+    let(:version) { response.parsed_body['data'].first['version'] }
+
+    before do
+      source_project.update_column(:anitya_distribution_name, 'openSUSE') # rubocop:disable Rails/SkipsModelValidations
+      create(:package_version_local, package: source_package, version: '4.0')
+      create(:package_version_upstream, package: source_package, version: '5.0')
+      Flipper.enable(:package_version_tracking)
+      get :index, params: datatable_params, format: :json
+    end
+
+    it { expect(Capybara.string(version)).to have_text('4.0 (5.0 available)') }
+    it { expect(Capybara.string(version)).to have_link('5.0 available', href: 'https://release-monitoring.org/distro/openSUSE/search/my_package') }
+  end
+
+  describe 'label filtering' do
+    let(:project) { create(:project) }
+    let(:label_template) { create(:label_template, project: project) }
+    let!(:package_with_label) { create(:package, project: project).tap { |p| create(:label, labelable: p, label_template: label_template) } }
+    let!(:package_without_label) { create(:package, project: project) }
+
+    before do
+      Flipper.enable(:labels)
+    end
+
+    context 'with labelIds param' do
+      before do
+        get :index, params: { project: project.name, labelIds: [label_template.id], format: :json }
+      end
+
+      it { expect(response.parsed_body['data'].pluck('name').join).to include(package_with_label.name) }
+      it { expect(response.parsed_body['data'].pluck('name').join).not_to include(package_without_label.name) }
+    end
+  end
 end

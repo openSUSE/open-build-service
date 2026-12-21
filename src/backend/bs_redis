@@ -111,6 +111,7 @@ my $lua_updateresult = q{
     details[detail] = true
     i = i + 2
   end
+  pkgs['_repostate'] = true
   for _,k in ipairs(redis.call('HKEYS', KEYS[1])) do
     if not pkgs[k] then redis.call('HDEL', KEYS[1], k) end
   end

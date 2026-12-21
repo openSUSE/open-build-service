@@ -33,8 +33,8 @@ class BsRequestSummaryDescriptionComponent < ApplicationComponent
                   "#{'project'.pluralize(source_projects.count)} #{to_sentence(source_projects)}"
                 end
 
-    # rubocop:disable-next ViewComponent/AvoidGlobalState
-    container << " (#{bs_request.source_package_latest_local_version})" if Flipper.enabled?(:package_version_tracking, User.session) && @bs_request.source_package_latest_local_version
+    source_version = single_action_version(actions, :source_package_latest_local_version)
+    container << " (#{source_version})" if source_version
 
     return tag.span(sanitize(container)) if packages_count <= 3
 
@@ -52,8 +52,8 @@ class BsRequestSummaryDescriptionComponent < ApplicationComponent
                   "#{'project'.pluralize(target_projects.count)} #{to_sentence(target_projects)}"
                 end
 
-    # rubocop:disable-next ViewComponent/AvoidGlobalState
-    container << " (#{bs_request.target_package_latest_local_version})" if Flipper.enabled?(:package_version_tracking, User.session) && @bs_request.target_package_latest_local_version
+    target_version = single_action_version(actions, :target_package_latest_local_version)
+    container << " (#{target_version})" if target_version
 
     return tag.span(sanitize(container)) if actions.filter_map { |a| [a.target_project, a.target_package] }.uniq.count <= 1
 
@@ -61,6 +61,14 @@ class BsRequestSummaryDescriptionComponent < ApplicationComponent
   end
   # rubocop:enable Metrics/CyclomaticComplexity
   # rubocop:enable Metrics/PerceivedComplexity
+
+  # Check the feature flag first, so the version lookup (which may enqueue a sync job) only happens when it is displayed
+  def single_action_version(actions, version_method)
+    # rubocop:disable-next ViewComponent/AvoidGlobalState
+    return unless actions.length == 1 && Flipper.enabled?(:package_version_tracking, User.session)
+
+    actions.first.try(version_method)
+  end
 
   def delete_target(actions)
     target = actions.map do |a|
