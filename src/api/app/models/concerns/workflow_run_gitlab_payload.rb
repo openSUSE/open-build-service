@@ -102,4 +102,8 @@ module WorkflowRunGitlabPayload
   def gitlab_unlabeled_merge_request?
     false
   end
+
+  def gitlab_closed_merge_request?
+    gitlab_merge_request? && %w[closed merged].include?(payload.dig(:object_attributes, :state))
+  end
 end
