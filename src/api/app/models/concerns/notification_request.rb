@@ -13,7 +13,7 @@ module NotificationRequest
     return '' if size_of_bs_request_actions > 1
 
     text = [first_bs_request_action.source_project, first_bs_request_action.source_package].compact.join(' / ')
-    text << version_suffix(bs_request.source_package_latest_local_version)
+    text << version_suffix(:source_package_latest_local_version)
     text
   end
 
@@ -21,7 +21,7 @@ module NotificationRequest
     return first_bs_request_action.target_project if size_of_bs_request_actions > 1
 
     text = [first_bs_request_action.target_project, first_bs_request_action.target_package].compact.join(' / ')
-    text << version_suffix(bs_request.target_package_latest_local_version)
+    text << version_suffix(:target_package_latest_local_version)
     text
   end
 
@@ -35,8 +35,12 @@ module NotificationRequest
     @size_of_bs_request_actions ||= bs_request.bs_request_actions.size
   end
 
-  def version_suffix(version)
-    return '' unless Flipper.enabled?(:package_version_tracking, User.session) && version.present?
+  # Check the feature flag first, so the version lookup (which may enqueue a sync job) only happens when it is displayed
+  def version_suffix(version_method)
+    return '' unless Flipper.enabled?(:package_version_tracking, User.session)
+
+    version = first_bs_request_action.try(version_method)
+    return '' if version.blank?
 
     " (#{version})"
   end

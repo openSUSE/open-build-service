@@ -105,9 +105,9 @@ class BsRequestActionsSummaryComponent < ApplicationComponent
 
   # [target version, source version], nil when there is nothing to show
   def version_change
-    return unless show_versions
+    return unless show_versions && single_action.is_a?(BsRequestActionSubmit)
 
-    versions = [bs_request.target_package_latest_local_version, bs_request.source_package_latest_local_version].compact
+    versions = [single_action.target_package_latest_local_version, single_action.source_package_latest_local_version].compact
     versions.presence
   end
 

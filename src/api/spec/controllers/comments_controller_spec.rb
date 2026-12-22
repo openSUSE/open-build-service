@@ -23,6 +23,7 @@ RSpec.describe CommentsController do
       end
 
       it_behaves_like 'request comment index'
+
       it { expect(response.body).to include("<comments project=\"#{object.name}\">") }
     end
 
@@ -36,6 +37,7 @@ RSpec.describe CommentsController do
       end
 
       it_behaves_like 'request comment index'
+
       it { expect(response.body).to include("<comments project=\"#{object.project.name}\" package=\"#{object.name}\">") }
     end
 
@@ -49,6 +51,7 @@ RSpec.describe CommentsController do
       end
 
       it_behaves_like 'request comment index'
+
       it { expect(response.body).to include("<comments request=\"#{object.number}\">") }
     end
 

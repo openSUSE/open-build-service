@@ -236,4 +236,45 @@ RSpec.describe BsRequestActionsSummaryComponent, type: :component do
       end
     end
   end
+
+  describe '#version_change' do
+    let(:component) { described_class.new(bs_request:, show_versions: true) }
+
+    context 'with a submit action with source and target versions' do
+      let(:submit_action) { BsRequestActionSubmit.new }
+      let(:actions) { [submit_action] }
+
+      before do
+        allow(submit_action).to receive_messages(source_package_latest_local_version: '1.0.0',
+                                                 target_package_latest_local_version: '0.9.0')
+      end
+
+      it 'returns the target and source versions' do
+        expect(component.version_change).to eq(['0.9.0', '1.0.0'])
+      end
+    end
+
+    context 'when show_versions is false' do
+      let(:component) { described_class.new(bs_request:, show_versions: false) }
+      let(:submit_action) { BsRequestActionSubmit.new }
+      let(:actions) { [submit_action] }
+
+      before do
+        allow(submit_action).to receive_messages(source_package_latest_local_version: '1.0.0',
+                                                 target_package_latest_local_version: '0.9.0')
+      end
+
+      it 'returns nil' do
+        expect(component.version_change).to be_nil
+      end
+    end
+
+    context 'when the action is not a submit action' do
+      let(:actions) { [BsRequestActionDelete.new] }
+
+      it 'returns nil' do
+        expect(component.version_change).to be_nil
+      end
+    end
+  end
 end

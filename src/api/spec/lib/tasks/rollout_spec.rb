@@ -2,6 +2,7 @@
 RSpec.describe 'rollout' do
   # rubocop:enable RSpec/DescribeClass
   include_context 'rake'
+
   let!(:rollout_user) { create(:confirmed_user) }
   let!(:non_rollout_user) { create(:confirmed_user, in_rollout: false) }
   let!(:in_rollout_in_beta_user) { create(:confirmed_user, :in_beta) }
