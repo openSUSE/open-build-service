@@ -4,7 +4,7 @@ class SourceProjectKeyinfoController < SourceController
 
   # GET /source/:project/_keyinfo
   def show
-    render xml: Backend::Api::Sources::Project.key_info(@project.name)
+    render xml: Backend::Api::Sources::Project.key_info(@project.to_param)
   end
 
   def ensure_project_exist
