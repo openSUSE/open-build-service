@@ -103,7 +103,7 @@ class BsRequestActionMaintenanceRelease < BsRequestAction
 
     # creating release requests is also locking the source package, therefore we require write access there.
     spkg = Package.find_by_project_and_name(source_project, source_package)
-    return if spkg || !User.session!.can_modify?(spkg)
+    return if spkg && User.session!.can_modify?(spkg)
 
     raise LackingReleaseMaintainership, 'Creating a maintenance release request action requires maintainership in source package'
   end
