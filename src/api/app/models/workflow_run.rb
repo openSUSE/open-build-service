@@ -41,6 +41,7 @@ class WorkflowRun < ApplicationRecord
   }
   validate :validate_payload_is_json
   validate :ignore_branch_deletion_push_event
+  validate :ignore_closed_pull_request_event
 
   belongs_to :token, class_name: 'Token::Workflow', optional: true
   has_many :artifacts, class_name: 'WorkflowArtifactsPerStep', dependent: :destroy
@@ -178,6 +179,12 @@ class WorkflowRun < ApplicationRecord
     return unless branch_deletion_push_event?
 
     errors.add(:hook_event, 'ignored branch deletion push event')
+  end
+
+  def ignore_closed_pull_request_event
+    return unless closed_pull_request? && !closed_merged_pull_request?
+
+    errors.add(:hook_action, 'ignored event for already closed pull request')
   end
 
   def set_attributes_from_payload

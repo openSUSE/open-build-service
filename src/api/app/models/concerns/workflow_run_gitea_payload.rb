@@ -96,4 +96,8 @@ module WorkflowRunGiteaPayload
   def gitea_unlabeled_pull_request?
     gitea_pull_request? && hook_action == 'unlabeled'
   end
+
+  def gitea_closed_pull_request?
+    gitea_pull_request? && payload.dig(:pull_request, :state) == 'closed'
+  end
 end
