@@ -74,6 +74,18 @@ class BsRequestActionMaintenanceRelease < BsRequestAction
     opts[:projectCommit] = {}
   end
 
+  def check_action_permission!(skip_source = nil)
+    super
+    return if skip_source
+
+    # Creating a release request locks the source package, so require write access on creation
+    # while skipping it on accept/approval (when skip_source is set and the package is locked).
+    spkg = Package.find_by_project_and_name(source_project, source_package)
+    return if spkg && User.session!.can_modify?(spkg)
+
+    raise LackingReleaseMaintainership, 'Creating a maintenance release request action requires maintainership in source package'
+  end
+
   def check_permissions!
     sanity_check!
     check_limit_release_source_project
@@ -96,16 +108,10 @@ class BsRequestActionMaintenanceRelease < BsRequestAction
     # run search
     open_ids = rel.select('bs_requests').pluck(:number)
     open_ids.delete(bs_request.number) if bs_request
-    if open_ids.any?
-      msg = "The following open requests have the same target #{target_project} / #{tpkgprefix}: " + open_ids.join(', ')
-      raise OpenReleaseRequests, msg
-    end
+    return if open_ids.empty?
 
-    # creating release requests is also locking the source package, therefore we require write access there.
-    spkg = Package.find_by_project_and_name(source_project, source_package)
-    return if spkg || !User.session!.can_modify?(spkg)
-
-    raise LackingReleaseMaintainership, 'Creating a maintenance release request action requires maintainership in source package'
+    msg = "The following open requests have the same target #{target_project} / #{tpkgprefix}: " + open_ids.join(', ')
+    raise OpenReleaseRequests, msg
   end
 
   def fill_acceptinfo(ai)
