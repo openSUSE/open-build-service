@@ -91,6 +91,8 @@ class IssueTracker < ApplicationRecord
   end
 
   def fetch_issues(issues = nil)
+    # stored as updated_at of the fetched issues
+    @update_time_stamp = Time.at(Time.now.to_f - 5)
     issues ||= self.issues.stateless
 
     ids = issues.map { |x| x.name.to_s }
@@ -116,21 +118,40 @@ class IssueTracker < ApplicationRecord
 
   def fetch_bugzilla_issues?(ids)
     # limit to 64 ids to avoid too much load and timeouts on bugzilla side
-    limit_per_slice = 64
-    while ids.present?
+    slices = ids.each_slice(64).to_a
+    slices.each_with_index do |slice, index|
       begin
-        result = bugzilla_server.get(bugzilla_args.merge(ids: ids[0..limit_per_slice], permissive: 1))
+        result = bugzilla_server.get(bugzilla_args.merge(ids: slice, permissive: 1))
       rescue XMLRPC::FaultException => e
         logger.error "Error: #{e.faultCode} #{e.faultString}"
+        log_skipped_bugzilla_ids(slices[index..])
         return false
       rescue StandardError => e
         logger.error "Unable to fetch issue #{e.inspect}"
+        log_skipped_bugzilla_ids(slices[index..])
         return false
       end
       result['bugs'].each { |r| parse_single_bugzilla_issue(r) }
-      ids = ids[limit_per_slice..]
+      mark_bugzilla_faults_as_unknown(result['faults'])
     end
     true
+  end
+
+  # Bugzilla reports ids which do not exist or which we are not allowed to see as faults.
+  # Without a state they would be requested again on every fetch of the stateless issues.
+  def mark_bugzilla_faults_as_unknown(faults)
+    names = Array(faults).filter_map { |fault| fault['id']&.to_s }
+    return if names.empty?
+
+    issues.stateless.where(name: names).find_each do |issue|
+      issue.state = 'UNKNOWN'
+      issue.updated_at = @update_time_stamp
+      issue.save
+    end
+  end
+
+  def log_skipped_bugzilla_ids(slices)
+    logger.error "Skipped fetching #{slices.sum(&:size)} issues of the issue tracker #{name} from Bugzilla"
   end
 
   def parse_single_bugzilla_issue(bugzilla_response)
