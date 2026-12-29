@@ -83,4 +83,25 @@ RSpec.describe SourcePackageController, :vcr do
       end
     end
   end
+
+  describe 'DELETE #delete_file' do
+    context 'when the project has an empty scmsync and the package an scmsync URL' do
+      render_views
+
+      let(:scmsync_url) { 'https://src.opensuse.org/pool/franz' }
+
+      before do
+        login user
+        project.update!(scmsync: '')
+        package.update!(scmsync: scmsync_url)
+        delete :delete_file, params: { project: 'hans', package: 'franz', filename: 'somefile.txt' }, format: :xml
+      end
+
+      it { expect(response).to have_http_status(:forbidden) }
+
+      it 'names the scmsync URL of the package' do
+        expect(response.body).to include("Can not change files in SCM bridged packages and projects: #{scmsync_url}")
+      end
+    end
+  end
 end
