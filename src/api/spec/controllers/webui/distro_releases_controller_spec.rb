@@ -44,5 +44,27 @@ RSpec.describe Webui::DistroReleasesController do
 
       it { expect(assigns(:packages).map(&:name)).to eq(%w[bash]) }
     end
+
+    context 'when the search text matches more packages than the search limit', :thinking_sphinx do
+      before do
+        allow(Package).to receive(:search_count).and_return(Webui::PackagesFilter::TEXT_SEARCH_MAX_RESULTS + 1)
+        get :show, params: { project_name: project.name, distro_name: distro.name, name: distro_release.name, search: 'bash' }
+      end
+
+      it { expect(response).to have_http_status(:success) }
+      it { expect(assigns(:packages).map(&:name)).to eq(%w[bash]) }
+    end
+
+    context 'when the search text matches too many packages of the release' do
+      before do
+        stub_const('Webui::PackagesFilter::TEXT_SEARCH_MAX_RESULTS', 1)
+        allow(Package).to receive(:search_count).and_return(2)
+        get :show, params: { project_name: project.name, distro_name: distro.name, name: distro_release.name, search: 'a' }
+      end
+
+      it { expect(response).to have_http_status(:success) }
+      it { expect(assigns(:packages)).to be_empty }
+      it { expect(flash[:error]).to include('matches too many results') }
+    end
   end
 end
