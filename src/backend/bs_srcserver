@@ -724,9 +724,11 @@ sub addrev {
   die("404 package '$packid' does not exist\n") unless $packid eq '_project' || -e "$projectsdir/$projid.pkg/$packid.xml";
   if ($target && $target eq 'upload') {
     my $srcmd5 = addmeta_upload($projid, $packid, $files);
-    my $filenames = join( ', ', keys %$files);
-    notify("SRCSRV_UPLOAD", {project => $projid, package => $packid, filename => $filenames, comment => $comment, 
-                             target => $target, requestid => $requestid, user => $user});
+    if (%$files) {
+      my $filenames = join(', ', keys %$files);
+      notify("SRCSRV_UPLOAD", {project => $projid, package => $packid, filename => $filenames, comment => $comment,
+                               target => $target, requestid => $requestid, user => $user});
+    }
     return {'project' => $projid, 'package' => $packid, 'rev' => 'upload', 'srcmd5' => $srcmd5};
   } elsif ($target && $target eq 'repository') {
     # repository only upload.
