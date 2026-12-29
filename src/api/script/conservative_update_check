@@ -1,0 +1,28 @@
+#!/usr/bin/ruby.ruby4.0
+# Checks that a Depfu update branch matches a conservative update. Fetch the refs on the host first:
+#   git fetch origin master 'refs/heads/depfu/update/*:refs/remotes/origin/depfu/update/*'
+#   docker compose run --rm frontend ruby script/conservative_update_check depfu/update/srcapi/<gem>-<version>
+require 'optparse'
+require_relative '../lib/tasks/dev/conservative_update_check'
+
+options = { base_ref: 'origin/master', apply: false }
+parser = OptionParser.new do |opts|
+  opts.banner = 'Usage: conservative_update_check [--branch NAME] [--base REF] [--apply] DEPFU_REF'
+  opts.on('--branch NAME', 'Depfu branch name, if DEPFU_REF is not the branch itself (e.g. a commit SHA)') { |value| options[:branch] = value }
+  opts.on('--base REF', "Branch the Depfu PR targets (default: #{options[:base_ref]})") { |value| options[:base_ref] = value }
+  opts.on('--apply', 'On a difference, replace the Depfu lockfile and cached gems with the conservative ones (staged, not committed)') { options[:apply] = true }
+end
+parser.parse!
+
+depfu_ref = ARGV.first
+abort parser.help unless depfu_ref
+
+begin
+  check = ConservativeUpdateCheck.new(depfu_ref: depfu_ref, base_ref: options[:base_ref], branch: options[:branch])
+  result = check.run
+  puts check.report(result)
+  exit check.resolve(result, apply: options[:apply])
+rescue ConservativeUpdateCheck::Error => e
+  warn e.message
+  exit 2
+end
