@@ -27,7 +27,7 @@ class StatusControllerTest < ActionDispatch::IntegrationTest
   def test_worker_capability
     get '/worker/x86_64:build33:1'
     assert_response :success
-    assert_select 'worker', hostarch: 'x86_64', registerserver: 'http://4.3.2.1:5253', workerid: 'worker:1' do
+    assert_select 'worker', hostarch: 'x86_64', registerserver: 'http://4.3.2.1:5253', workerid: 'build33:1' do
       assert_select 'sandbox', 'kvm'
     end
   end
@@ -36,7 +36,7 @@ class StatusControllerTest < ActionDispatch::IntegrationTest
     get '/worker/_status'          # official route since OBS 2.8
     assert_response :success
     assert_xml_tag(tag: 'daemon', attributes: { type: 'publisher', state: 'dead' })
-    assert_xml_tag(tag: 'idle', attributes: { workerid: 'worker:1', hostarch: 'x86_64' })
+    assert_xml_tag(tag: 'idle', attributes: { workerid: 'build33:1', hostarch: 'x86_64' })
 
     get '/build/_workerstatus'     # to be dropped FIXME3.0
     assert_response :success

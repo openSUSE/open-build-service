@@ -1,4 +1,4 @@
-<worker hostarch="x86_64" ip="1.2.3.4" port="43502" registerserver="http://4.3.2.1:5253" workerid="worker:1">
+<worker hostarch="x86_64" ip="1.2.3.4" port="43502" registerserver="http://4.3.2.1:5253" workerid="build33:1">
   <hostlabel>OBS_WORKER_SECURITY_LEVEL_2</hostlabel>
   <sandbox>kvm</sandbox>
   <linux>
