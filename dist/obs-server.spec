@@ -159,7 +159,7 @@ Requires:       diffutils
 PreReq:         git-core
 Requires:       patch
 Requires:       createrepo_c >= 0.20
-Recommends:     cron logrotate
+Recommends:     logrotate
 # zsync for appimage signing
 Recommends:     zsync
 
@@ -606,6 +606,7 @@ make -C dist test
 %service_add_pre obsservicedispatch.service
 %service_add_pre obssourcepublish.service
 %service_add_pre obsservice.service
+%service_add_pre obs-cleanup-scm-cache.timer
 %service_add_pre obsdeltastore.service
 %service_add_pre obsdispatcher.service
 %service_add_pre obsdodup.service
@@ -646,6 +647,7 @@ exit 0
 %service_del_preun obsservicedispatch.service
 %service_del_preun obssourcepublish.service
 %service_del_preun obsservice.service
+%service_del_preun obs-cleanup-scm-cache.timer
 %service_del_preun obsdeltastore.service
 %service_del_preun obsdispatcher.service
 %service_del_preun obsdodup.service
@@ -672,6 +674,7 @@ exit 0
 %service_add_post obsservicedispatch.service
 %service_add_post obssourcepublish.service
 %service_add_post obsservice.service
+%service_add_post obs-cleanup-scm-cache.timer
 %service_add_post obsdeltastore.service
 %service_add_post obsdispatcher.service
 %service_add_post obsdodup.service
@@ -702,6 +705,7 @@ fi
 %service_del_postun_with_reload obsservicedispatch.service
 %service_del_postun_with_reload obssourcepublish.service
 %service_del_postun_with_reload obsservice.service
+%service_del_postun_with_reload obs-cleanup-scm-cache.timer
 %service_del_postun_with_reload obsdeltastore.service
 %service_del_postun_with_reload obsdispatcher.service
 %service_del_postun_with_reload obsdodup.service
@@ -909,10 +913,8 @@ fi
 # formerly obs-source_service
 %{_unitdir}/obsservice.service
 %config(noreplace) /etc/logrotate.d/obs-source_service
-%if 0%{?suse_version} >= 1550
-%dir /etc/cron.d
-%endif
-%config(noreplace) /etc/cron.d/cleanup_scm_cache
+%{_unitdir}/obs-cleanup-scm-cache.service
+%{_unitdir}/obs-cleanup-scm-cache.timer
 %if 0%{?suse_version}
 /usr/sbin/rcobsservice
 %endif

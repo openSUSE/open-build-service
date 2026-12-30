@@ -1,0 +1,12 @@
+[Unit]
+Description=OBS source service SCM cache cleanup
+# Only run where the SCM cache exists (i.e. the source service is in use).
+# Note: this is the default location of $BSConfig::servicetempdir/scm-cache.
+ConditionPathExists=/srv/obs/service/scm-cache
+
+[Service]
+Type=oneshot
+User=obsservicerun
+Group=obsrun
+EnvironmentFile=-/etc/sysconfig/obs-server
+ExecStart=/usr/lib/obs/server/cleanup_scm_cache --log=/srv/obs/service/log/cleanup_scm_cache.log
