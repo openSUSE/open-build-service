@@ -91,8 +91,8 @@ GEM
     airbrake-ruby (6.3.0)
       base64
       logger
-    ajax-datatables-rails (1.5.0)
-      rails (>= 6.0)
+    ajax-datatables-rails (1.6.0)
+      rails (>= 7.1)
       zeitwerk
     amq-protocol (2.10.0)
     annotaterb (4.26.0)
