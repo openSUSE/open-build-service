@@ -8,7 +8,7 @@ class SyncLocalPackageVersionJob < ApplicationJob
   # The package was removed between enqueuing and performing the job
   discard_on Backend::NotFoundError
 
-  queue_as :quick
+  queue_as :slow_user
 
   include PackageVersionLabeler
 
