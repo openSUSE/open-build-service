@@ -251,6 +251,10 @@ paths:
     $ref: 'paths/person_login_token.yaml'
   /person/{login}/token/{id}:
     $ref: 'paths/person_login_token_id.yaml'
+  /person/{login}/ssh_keys:
+    $ref: 'paths/person_login_ssh_keys.yaml'
+  /person/{login}/ssh_keys/{id}:
+    $ref: 'paths/person_login_ssh_keys_id.yaml'
   /person/{login}/watchlist:
     $ref: 'paths/watchlist.yaml'
 
@@ -593,6 +597,15 @@ components:
     basic_authentication:
       type: http
       scheme: basic
+    ssh_signature_authentication:
+      type: http
+      scheme: Signature
+      description: |
+        SSH signature authentication. The server answers 401 with a
+        `Signature realm="Use your OBS account",headers="(created)"`
+        challenge; the client signs `(created): <unix time>` with a
+        registered SSH key (ssh-keygen -Y sign, namespace = realm)
+        and retries with the Signature Authorization header.
     GitLab_key_authentication:
       type: apiKey
       in: header

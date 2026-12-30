@@ -1,0 +1,25 @@
+- @pagetitle = 'Edit SSH Key'
+
+.card
+  .card-body
+    %h3.mb-3= @pagetitle
+
+    .row
+      .col-12.col-md-10.col-lg-8
+        = form_with(model: @ssh_key, url: ssh_key_path(@ssh_key), method: :put, local: true) do |f|
+          .row
+            .col
+              .mb-3
+                = f.label(:title, 'Title:', class: 'col-form-label')
+                = f.text_field(:title, class: 'form-control', maxlength: 255, required: true)
+              .mb-3
+                = f.label(:fingerprint, 'Fingerprint:', class: 'col-form-label')
+                %div
+                  %code= @ssh_key.fingerprint
+              .mb-3
+                = f.label(:public_key, 'Public Key:', class: 'col-form-label')
+                %div
+                  %code.text-break= @ssh_key.public_key
+          .actions
+            = link_to('Cancel', ssh_keys_path, title: 'Cancel', class: 'btn btn-outline-secondary px-4 me-3 mt-3 mt-sm-0')
+            = f.submit('Update', class: 'btn btn-primary px-4 mt-3 mt-sm-0')

@@ -4,6 +4,7 @@ module Person
     rescue_from ActiveRecord::RecordNotFound, with: :record_not_found
 
     before_action :set_user
+    before_action :require_password_or_session_auth
     before_action :validate_operation, only: [:create]
     after_action :verify_authorized
 

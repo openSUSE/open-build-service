@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_10_29_125148) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_20_090000) do
   create_table "active_storage_attachments", id: :integer, charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
     t.integer "blob_id", null: false
     t.datetime "created_at", null: false
@@ -1250,6 +1250,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_29_125148) do
     t.integer "year"
   end
 
+  create_table "user_ssh_keys", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
+    t.integer "user_id", null: false
+    t.string "title", null: false
+    t.text "public_key", null: false
+    t.string "fingerprint", null: false
+    t.datetime "last_used_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["user_id", "fingerprint"], name: "index_user_ssh_keys_on_user_id_and_fingerprint", unique: true
+  end
+
   create_table "users", id: :integer, charset: "utf8mb4", collation: "utf8mb4_unicode_ci", options: "ENGINE=InnoDB ROW_FORMAT=DYNAMIC", force: :cascade do |t|
     t.text "adminnote"
     t.string "biography", default: ""
@@ -1474,5 +1485,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_29_125148) do
   add_foreign_key "status_checks", "status_reports", column: "status_reports_id"
   add_foreign_key "tokens", "packages", name: "tokens_ibfk_2"
   add_foreign_key "tokens", "users", column: "executor_id", name: "tokens_ibfk_1"
+  add_foreign_key "user_ssh_keys", "users"
   add_foreign_key "vendors", "projects"
 end

@@ -103,7 +103,10 @@ class ApplicationController < ActionController::Base
                 400
               end
 
-    response.headers['WWW-Authenticate'] = 'basic realm="API login"' if @status == 401 && !response.headers['WWW-Authenticate']
+    if @status == 401 && !response.headers['WWW-Authenticate']
+      response.headers['WWW-Authenticate'] =
+        %(basic realm="API login", Signature realm="#{SshSignature::REALM}",headers="(created)")
+    end
     if @status == 404
       @summary ||= 'Not found'
       @errorcode ||= 'not_found'

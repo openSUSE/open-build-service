@@ -1,0 +1,17 @@
+%li.breadcrumb-item
+  = link_to('Your Profile', user_path(User.session))
+
+- case action_name
+- when 'index'
+  %li.breadcrumb-item.active{ 'aria-current' => 'page' }
+    SSH Keys
+- when 'new', 'create'
+  %li.breadcrumb-item
+    = link_to 'SSH Keys', ssh_keys_path
+  %li.breadcrumb-item.active{ 'aria-current' => 'page' }
+    Add SSH Key
+- when 'edit', 'update'
+  %li.breadcrumb-item
+    = link_to 'SSH Keys', ssh_keys_path
+  %li.breadcrumb-item.active{ 'aria-current' => 'page' }
+    Edit SSH Key

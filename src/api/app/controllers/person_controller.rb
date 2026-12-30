@@ -8,6 +8,7 @@ class PersonController < ApplicationController
   # We are signing up people, can't require them to login
   skip_before_action :extract_user, :require_login, :check_anonymous_access, only: %i[command register]
   before_action :set_user, only: %i[post_userinfo change_my_password watchlist put_watchlist]
+  before_action :require_password_or_session_auth, only: %i[post_userinfo put_userinfo change_my_password]
   before_action :user_permission_check, only: [:post_userinfo]
   before_action :require_admin, only: [:post_userinfo], if: -> { %w[delete lock].include?(params[:cmd]) }
 

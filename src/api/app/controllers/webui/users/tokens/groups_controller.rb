@@ -1,5 +1,6 @@
 class Webui::Users::Tokens::GroupsController < Webui::WebuiController
   before_action :set_token
+  before_action :require_password_or_session_auth, only: %i[create destroy]
   before_action :set_group_via_groupid, only: :create
   before_action :set_group, only: :destroy
 

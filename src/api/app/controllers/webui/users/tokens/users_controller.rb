@@ -1,5 +1,6 @@
 class Webui::Users::Tokens::UsersController < Webui::WebuiController
   before_action :set_token
+  before_action :require_password_or_session_auth, only: %i[create destroy]
   before_action :set_user_via_userid, only: :create
   before_action :set_user, only: :destroy
 
