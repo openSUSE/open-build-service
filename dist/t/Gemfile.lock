@@ -34,7 +34,7 @@ GEM
     rspec-expectations (3.13.6)
       diff-lcs (>= 1.2.0, < 2.0)
       rspec-support (~> 3.13.0)
-    rspec-support (3.13.8)
+    rspec-support (3.13.9)
     websocket-driver (0.9.2)
       base64
       websocket-extensions (>= 0.2.0)
