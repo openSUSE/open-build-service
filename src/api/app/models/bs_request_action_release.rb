@@ -62,10 +62,10 @@ class BsRequestActionRelease < BsRequestAction
     if pkg
       opkg = pkg.origin_container
       if opkg.name != target_package || opkg.project.name != target_project
-        ai['oproject'] = opkg.project.name
-        ai['opackage'] = opkg.name
-        ai['osrcmd5'] = opkg.backend_package.srcmd5
-        ai['oxsrcmd5'] = opkg.backend_package.expandedmd5 if opkg.backend_package.expandedmd5
+        acceptinfo['oproject'] = opkg.project.name
+        acceptinfo['opackage'] = opkg.name
+        acceptinfo['osrcmd5'] = opkg.backend_package.srcmd5
+        acceptinfo['oxsrcmd5'] = opkg.backend_package.expandedmd5 if opkg.backend_package.expandedmd5
       end
     end
     self.bs_request_action_accept_info = BsRequestActionAcceptInfo.create(acceptinfo)
