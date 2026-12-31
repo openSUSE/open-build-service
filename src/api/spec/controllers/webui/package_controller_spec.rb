@@ -343,6 +343,16 @@ RSpec.describe Webui::PackageController, :vcr do
         end
       end
     end
+
+    context 'with an origin package but no origin project' do
+      subject { get :rdiff, params: { project: source_project, package: source_package, opackage: 'franz' } }
+
+      before do
+        login user
+      end
+
+      it { expect { subject }.to raise_error(ActionController::ParameterMissing) }
+    end
   end
 
   # FIXME: This should be feature specs

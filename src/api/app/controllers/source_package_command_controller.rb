@@ -467,8 +467,9 @@ class SourcePackageCommandController < SourceController
   end
 
   def set_origin_package
-    return unless params[:oproject]
+    return if params.slice(:oproject, :opackage).empty?
 
+    params.require(:oproject)
     origin_package_name = params[:opackage] || params[:package]
 
     raise InvalidProjectNameError, "invalid project name '#{params[:oproject]}'" unless Project.valid_name?(params[:oproject])

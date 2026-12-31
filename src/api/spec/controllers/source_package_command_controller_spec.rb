@@ -126,6 +126,16 @@ RSpec.describe SourcePackageCommandController, :vcr do
         it { expect(subject.headers['X-Opensuse-Errorcode']).to eql('source_access_no_permission') }
       end
     end
+
+    context 'with an origin package but no origin project' do
+      subject { post :diff, params: { cmd: 'diff', project: project, package: 'hans', opackage: 'franz' }, format: :xml }
+
+      before do
+        create(:package, name: 'hans', project: project)
+      end
+
+      it { expect(subject.headers['X-Opensuse-Errorcode']).to eql('missing_parameter') }
+    end
   end
 
   describe 'POST #undelete' do
@@ -324,6 +334,12 @@ RSpec.describe SourcePackageCommandController, :vcr do
 
         it { expect(subject.headers['X-Opensuse-Errorcode']).to eql('source_access_no_permission') }
       end
+    end
+
+    context 'with an origin package but no origin project' do
+      subject { post :copy, params: { cmd: 'copy', project: project, package: 'hans', opackage: 'franz' }, format: :xml }
+
+      it { expect(subject.headers['X-Opensuse-Errorcode']).to eql('missing_parameter') }
     end
   end
 end
