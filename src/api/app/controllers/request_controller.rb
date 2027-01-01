@@ -83,6 +83,8 @@ class RequestController < ApplicationController
       action_diff = action.sourcediff(
         view: params[:view],
         withissues: withissues,
+        # Preserve '0' to allow untruncated diffs while treating blank values as nil so the default limit applies
+        filelimit: params[:filelimit].presence,
         superseded_bs_request_action: action.find_action_with_same_target(superseded_request)
       )
 
