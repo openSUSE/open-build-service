@@ -174,4 +174,49 @@ RSpec.describe SearchController, :vcr do
       end
     end
   end
+
+  describe 'search for the owners of a package' do
+    context 'when the package belongs to an scmsync project' do
+      let(:scmsync_project) { create(:project, name: 'scmsync_project', scmsync: 'https://github.com/example/scmsync_project.git', maintainer: user) }
+      let(:package_xml) do
+        <<~XML
+          <package name="ctris" project="#{scmsync_project.name}">
+            <title>ctris</title>
+            <description/>
+          </package>
+        XML
+      end
+
+      before do
+        allow(Backend::Api::Sources::Package).to receive(:meta).and_return(package_xml)
+        get :owner, params: { project: scmsync_project.name, package: 'ctris' }, format: :xml
+      end
+
+      it 'returns the maintainers of the project' do
+        expect(response).to have_http_status(:success)
+        expect(Xmlhash.parse(response.body).dig('owner', 'person', 'name')).to eq(user.login)
+      end
+    end
+
+    context 'when the package does not exist in the scmsync project' do
+      let(:scmsync_project) { create(:project, name: 'scmsync_project', scmsync: 'https://github.com/example/scmsync_project.git', maintainer: user) }
+
+      before do
+        allow(Backend::Api::Sources::Package).to receive(:meta).and_raise(Backend::NotFoundError)
+        get :owner, params: { project: scmsync_project.name, package: 'ctris' }, format: :xml
+      end
+
+      it { expect(response).to have_http_status(:not_found) }
+    end
+
+    context 'when the project is a project of a remote instance' do
+      let(:remote_project) { create(:remote_project, name: 'remote_project') }
+
+      before do
+        get :owner, params: { project: "#{remote_project.name}:Factory", package: 'ctris' }, format: :xml
+      end
+
+      it { expect(response).to have_http_status(:not_found) }
+    end
+  end
 end
