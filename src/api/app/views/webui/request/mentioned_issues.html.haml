@@ -20,7 +20,13 @@
                                                         actions: @actions, diff_to_superseded_id: @diff_to_superseded_id,
                                                         page_name: 'request_mentioned_issues', notification_id: @current_notification,
                                                         current_notification: @current_notification }
-    .container.p-4
+    .container.p-4.position-relative
+      - if policy(@bs_request).handle_request?
+        .clearfix.mb-3
+          = render RequestDecisionDropdownComponent.new(bs_request: @bs_request,
+                                                        package_maintainers: @package_maintainers,
+                                                        show_project_maintainer_hint: @show_project_maintainer_hint,
+                                                        css_class: 'float-end')
       - if @issues.empty?
         %p No issues are mentioned for this request action.
       - else

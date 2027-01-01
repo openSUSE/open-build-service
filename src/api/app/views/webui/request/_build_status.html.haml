@@ -1,1 +1,8 @@
-= render BuildResultsMonitorComponent.new(raw_data: build_results_data, filter_url: request_build_results_path(bs_request_number), filters: filters)
+= render BuildResultsMonitorComponent.new(raw_data: build_results_data,
+                                          filter_url: request_build_results_path(bs_request.number),
+                                          filters: filters) do |component|
+  - component.with_actions do
+    = render RequestDecisionDropdownComponent.new(bs_request: bs_request,
+                                                  package_maintainers: package_maintainers,
+                                                  show_project_maintainer_hint: show_project_maintainer_hint,
+                                                  css_class: 'me-2')
