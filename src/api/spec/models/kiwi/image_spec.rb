@@ -205,6 +205,15 @@ RSpec.describe Kiwi::Image, :vcr do
         )
       end
     end
+
+    context 'with duplicated profile names' do
+      subject { Kiwi::Image.build_from_xml(kiwi_xml.sub('<profile name="profile2"', '<profile name="Profile1"'), 'some_md5') }
+
+      it 'is not valid' do
+        expect(subject).not_to be_valid
+        expect(subject.errors[:base]).to eq(['Multiple profiles with the same name are not allowed: profile1'])
+      end
+    end
   end
 
   describe '#to_xml' do

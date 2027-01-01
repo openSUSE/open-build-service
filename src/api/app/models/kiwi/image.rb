@@ -36,6 +36,7 @@ module Kiwi
     validates :name, presence: true
     validate :check_use_project_repositories
     validate :check_package_groups
+    validate :check_profiles
     validates :preferences, presence: true
 
     accepts_nested_attributes_for :preferences
@@ -151,6 +152,15 @@ module Kiwi
       return if package_groups.group_by { |package_group| [package_group.kiwi_type, package_group.profiles] }.select { |_, value| value.many? }.keys.empty?
 
       errors.add(:base, 'Multiple package groups with same type and profiles are not allowed')
+    end
+
+    # The uniqueness validation on Kiwi::Profile only looks at saved records, so it
+    # misses duplicates among the profiles of a new image and the insert would fail.
+    def check_profiles
+      duplicated_names = profiles.group_by { |profile| profile.name.to_s.downcase }.values.select(&:many?).map { |group| group.first.name }
+      return if duplicated_names.empty?
+
+      errors.add(:base, "Multiple profiles with the same name are not allowed: #{duplicated_names.join(', ')}")
     end
   end
 end
